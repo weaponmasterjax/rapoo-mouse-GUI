@@ -163,7 +163,7 @@ install -m 0644 "${ROOT_DIR}/debian/io.github.weaponmasterjax.${PKG_NAME}.metain
     "${STAGE_DIR}/usr/share/metainfo/io.github.weaponmasterjax.${PKG_NAME}.metainfo.xml"
 
 # Hicolor icons
-for px in 32 48 64 128 256; do
+for px in 16 24 32 48 64 128 256 512; do
     icon_dir="${STAGE_DIR}/usr/share/icons/hicolor/${px}x${px}/apps"
     mkdir -p "${icon_dir}"
     install -m 0644 "${ROOT_DIR}/packaging/assets/hicolor/${px}x${px}/${PKG_NAME}.png" \
