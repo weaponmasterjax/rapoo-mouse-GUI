@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Class="RapooConfig.App.Views.ToolsPage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="18" MaxWidth="920">
+            <TextBlock Classes="PageTitle" Text="{Binding L[ToolsTitle]}" />
+
+            <!-- Wireless Pairing Wizard -->
+            <Border Classes="Card">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="SectionTitle" Text="{Binding L[ToolsPairing]}" />
+                    <TextBlock Classes="Caption" Text="{Binding L[ToolsPairingDesc]}" TextWrapping="Wrap" />
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding PairingProgressValue}"
+                                 IsVisible="{Binding IsPairing}" />
+                    <TextBlock Text="{Binding PairingStatusText}"
+                               IsVisible="{Binding PairingStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Content="{Binding L[ToolsPairStart]}" Classes="accent"
+                                Command="{Binding StartPairingCommand}"
+                                IsEnabled="{Binding IsConnected}" />
+                        <Button Content="{Binding L[ToolsPairCancel]}"
+                                Command="{Binding CancelPairingCommand}"
+                                IsVisible="{Binding IsPairing}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- HID Inspector & Flash Snapshot -->
+            <Border Classes="Card">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="SectionTitle" Text="{Binding L[ToolsInspector]}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="{Binding L[ToolsRefreshFlash]}"
+                                Command="{Binding ReadFlashSnapshotCommand}"
+                                IsEnabled="{Binding IsConnected}" />
+                    </Grid>
+                    <TextBox Text="{Binding EnumeratedDevicesText}" IsReadOnly="True"
+                             FontFamily="Monospace" FontSize="12" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding RawFlashSnapshot}" IsReadOnly="True"
+                             FontFamily="Monospace" FontSize="12" AcceptsReturn="True"
+                             MinHeight="130" />
+                </StackPanel>
+            </Border>
+
+            <!-- Linux udev Rules -->
+            <Border Classes="Card">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="SectionTitle" Text="{Binding L[ToolsUdev]}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="{Binding L[ToolsCopyUdev]}" Click="OnCopyUdevClicked" />
+                    </Grid>
+                    <TextBox Text="{Binding UdevRulesText}" IsReadOnly="True"
+                             FontFamily="Monospace" FontSize="12" AcceptsReturn="True" />
+                </StackPanel>
+            </Border>
+
+            <!-- App Settings -->
+            <ui:SettingsExpander Header="{Binding L[ToolsSettings]}" IsExpanded="True">
+                <ui:SettingsExpanderItem Content="{Binding L[ToolsLang]}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="140" />
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
+                <ui:SettingsExpanderItem Content="{Binding L[ToolsTheme]}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" Width="140" />
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
+                <ui:SettingsExpanderItem Content="{Binding L[ToolsPollSec]}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <NumericUpDown Minimum="5" Maximum="300" Increment="5"
+                                       Value="{Binding BatteryPollSeconds}" Width="140" />
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
+            </ui:SettingsExpander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

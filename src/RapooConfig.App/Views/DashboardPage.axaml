@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:m="using:RapooConfig.Protocol.Models"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Class="RapooConfig.App.Views.DashboardPage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="20" MaxWidth="980">
+            <TextBlock Classes="PageTitle" Text="{Binding L[NavDashboard]}" />
+
+            <!-- Live Telemetry Cards -->
+            <TextBlock Classes="SectionTitle" Text="{Binding L[DashTelemetry]}" />
+            <UniformGrid Columns="4" HorizontalAlignment="Stretch">
+                <Border Classes="Card" Margin="0,0,10,0">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="Caption" Text="{Binding L[Battery]}" />
+                        <TextBlock FontSize="26" FontWeight="Bold"
+                                   Text="{Binding BatteryPercent, StringFormat={}{0}%}"
+                                   IsVisible="{Binding IsWireless}" />
+                        <TextBlock FontSize="26" FontWeight="Bold" Text="USB"
+                                   IsVisible="{Binding !IsWireless}" />
+                        <TextBlock Classes="Caption" Text="{Binding ConnectionLabel}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="Card" Margin="4,0,6,0">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="Caption" Text="{Binding L[DashActiveDpi]}" />
+                        <TextBlock FontSize="26" FontWeight="Bold" Text="{Binding ActiveDpiDisplay}" />
+                        <TextBlock Classes="Caption"
+                                   Text="{Binding ActiveDpiIndex, StringFormat=Stage {0}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="Card" Margin="6,0,4,0">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="Caption" Text="{Binding L[DashPolling]}" />
+                        <TextBlock FontSize="26" FontWeight="Bold"
+                                   Text="{Binding PollingRateHz, StringFormat={}{0} Hz}" />
+                        <TextBlock Classes="Caption" Text="{Binding VidPidLabel}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="Card" Margin="10,0,0,0">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="Caption" Text="{Binding L[DashLod]}" />
+                        <TextBlock FontSize="26" FontWeight="Bold" Text="{Binding LodLabel}" />
+                        <TextBlock Classes="Caption"
+                                   Text="{Binding MouseFwVersion, StringFormat=Mouse FW v{0}}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Local Profiles Manager -->
+            <Border Classes="Card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="SectionTitle" Text="{Binding L[DashProfiles]}" />
+                            <TextBlock Classes="Caption" Text="{Binding DeviceName}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="{Binding L[ProfileImport]}" Click="OnImportProfileClicked" />
+                            <Button Content="{Binding L[ProfileExport]}" Click="OnExportProfileClicked"
+                                    IsEnabled="{Binding SelectedProfile, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Button Content="{Binding L[FactoryReset]}" Click="OnFactoryResetClicked"
+                                    IsEnabled="{Binding IsConnected}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding NewProfileName}" Watermark="Profile name..." Margin="0,0,8,0" />
+                        <Button Grid.Column="1" Content="{Binding L[ProfileNew]}"
+                                Classes="accent"
+                                Command="{Binding CreateProfileCommand}" />
+                    </Grid>
+
+                    <ListBox ItemsSource="{Binding Profiles}"
+                             SelectedItem="{Binding SelectedProfile}"
+                             MinHeight="150" MaxHeight="260">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:LocalProfile">
+                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="4">
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Text="{Binding DeviceModel}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Margin="0,0,12,0"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Text="{Binding Configuration.PollingRateHz, StringFormat={}{0} Hz}" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Text="{Binding UpdatedAt, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Content="{Binding L[ProfileApply]}"
+                                Classes="accent"
+                                Command="{Binding ApplySelectedProfileCommand}"
+                                IsEnabled="{Binding SelectedProfile, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Content="{Binding L[ProfileSaveFromMouse]}"
+                                Command="{Binding UpdateSelectedProfileFromEditorCommand}"
+                                IsEnabled="{Binding SelectedProfile, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Content="{Binding L[ProfileDelete]}"
+                                Command="{Binding DeleteSelectedProfileCommand}"
+                                IsEnabled="{Binding SelectedProfile, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

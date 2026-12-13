@@ -1,0 +1,31 @@
+namespace RapooConfig.Protocol.Models;
+
+public sealed record DeviceTelemetry(
+    int BatteryPercent,
+    int MouseFirmwareVersion,
+    int DongleFirmwareVersion,
+    DateTimeOffset Timestamp);
+
+public sealed class LocalProfile
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "Default";
+    public string DeviceModel { get; set; } = "VT9PRO HSDM";
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public MouseConfiguration Configuration { get; set; } = new();
+}
+
+public sealed class AppPreferences
+{
+    public string Language { get; set; } = "zh-CN";
+    public string Theme { get; set; } = "System";
+    public int BatteryPollSeconds { get; set; } = 30;
+    public bool MinimizeToTrayOnClose { get; set; } = false;
+}
+
+public sealed record PairingProgress(
+    string Stage,
+    double Fraction,
+    bool IsCompleted,
+    bool IsSuccess,
+    string Message);

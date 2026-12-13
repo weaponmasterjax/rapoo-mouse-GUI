@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:ctrl="using:RapooConfig.App.Controls"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:proto="using:RapooConfig.Protocol.Protocol"
+             xmlns:m="using:RapooConfig.Protocol.Models"
+             x:Class="RapooConfig.App.Views.ButtonsPage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="16" MaxWidth="1060">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="PageTitle" Text="{Binding L[BtnTitle]}" />
+                <TextBlock Classes="Caption" Text="{Binding L[BtnSubtitle]}" />
+            </StackPanel>
+
+            <ui:InfoBar Severity="Warning"
+                        IsOpen="{Binding LeftClickGuardTriggered}"
+                        IsClosable="True"
+                        Title="{Binding L[BtnLeftClickWarning]}" />
+
+            <Grid ColumnDefinitions="380,*">
+                <!-- Left: Interactive Vector Mouse Diagram -->
+                <Border Classes="Card" Margin="0,0,20,0">
+                    <ctrl:MouseDiagramControl DataContext="{Binding}" />
+                </Border>
+
+                <!-- Right: Button List + Binding Editor -->
+                <StackPanel Grid.Column="1" Spacing="14">
+                    <Border Classes="Card">
+                        <ListBox ItemsSource="{Binding ButtonSlots}"
+                                 SelectedItem="{Binding SelectedButton}"
+                                 MaxHeight="240">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ButtonSlotViewModel">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="2,4">
+                                        <TextBlock Text="{Binding ButtonDisplayName}" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Summary}"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <Border Classes="Card" IsEnabled="{Binding SelectedButton, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Text="{Binding L[BtnSelected]}" Classes="Caption" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedButton.ButtonDisplayName}"
+                                           FontSize="16" FontWeight="SemiBold" />
+                            </Grid>
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding L[BtnFunction]}" Classes="Caption" />
+                                <ComboBox ItemsSource="{Binding FunctionOptions}"
+                                          SelectedItem="{Binding SelectedFunctionOption}"
+                                          HorizontalAlignment="Stretch" />
+                            </StackPanel>
+
+                            <!-- Keyboard Shortcut Panel -->
+                            <StackPanel Spacing="10" IsVisible="{Binding IsKeyboardMode}">
+                                <Border Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                        BorderThickness="1" CornerRadius="6" Padding="12"
+                                        Focusable="True"
+                                        KeyDown="OnShortcutCaptureKeyDown">
+                                    <TextBlock Text="{Binding L[BtnCaptureKey]}"
+                                               HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Border>
+
+                                <WrapPanel Orientation="Horizontal">
+                                    <CheckBox IsChecked="{Binding ModCtrl}" Content="Ctrl" Margin="0,0,12,0" />
+                                    <CheckBox IsChecked="{Binding ModShift}" Content="Shift" Margin="0,0,12,0" />
+                                    <CheckBox IsChecked="{Binding ModAlt}" Content="Alt" Margin="0,0,12,0" />
+                                    <CheckBox IsChecked="{Binding ModWin}" Content="Win" />
+                                </WrapPanel>
+
+                                <Grid ColumnDefinitions="*,*">
+                                    <StackPanel Spacing="4" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding L[BtnKeyCode]}" Classes="Caption" />
+                                        <ComboBox ItemsSource="{Binding HidKeys}"
+                                                  SelectedItem="{Binding SelectedHidKey}"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="proto:HidKeyEntry">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="Preset" Classes="Caption" />
+                                        <ComboBox ItemsSource="{Binding ShortcutPresets}"
+                                                  SelectedItem="{Binding SelectedShortcutPreset}"
+                                                  HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Macro Assignment Panel -->
+                            <StackPanel Spacing="10" IsVisible="{Binding IsMacroMode}">
+                                <Grid ColumnDefinitions="*,*">
+                                    <StackPanel Spacing="4" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding L[BtnMacroSlot]}" Classes="Caption" />
+                                        <ComboBox ItemsSource="{Binding MacroSlotIndices}"
+                                                  SelectedItem="{Binding SelectedButtonMacroSlot}"
+                                                  HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="{Binding L[BtnMacroChoose]}" Classes="Caption" />
+                                        <ComboBox ItemsSource="{Binding Macros}"
+                                                  SelectedItem="{Binding SelectedButtonLocalMacro}"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="m:MacroDefinition">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

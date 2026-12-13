@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:m="using:RapooConfig.Protocol.Models"
+             x:Class="RapooConfig.App.Controls.MouseDiagramControl"
+             x:DataType="vm:MainWindowViewModel">
+
+    <Grid RowDefinitions="Auto,*">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,0,0,12">
+            <ToggleButton IsChecked="{Binding !IsBottomView, Mode=OneWay}"
+                          Click="OnTopViewClicked"
+                          Content="{Binding L[BtnTopView]}"
+                          Padding="14,6" />
+            <ToggleButton IsChecked="{Binding IsBottomView, Mode=OneWay}"
+                          Click="OnBottomViewClicked"
+                          Content="{Binding L[BtnBottomView]}"
+                          Padding="14,6" />
+        </StackPanel>
+
+        <!-- Top View of VT9PRO -->
+        <Viewbox Grid.Row="1" MaxHeight="440" IsVisible="{Binding !IsBottomView}">
+            <Canvas Width="340" Height="450">
+                <!-- Outer ergonomic mouse shell -->
+                <Path Fill="#1E232E" Stroke="#445066" StrokeThickness="2"
+                      Data="M 170,22 C 235,22 275,65 282,145 C 288,220 278,315 262,365 C 245,415 215,432 170,432 C 125,432 95,415 78,365 C 62,315 52,220 58,145 C 65,65 105,22 170,22 Z" />
+
+                <!-- Left Click Zone -->
+                <Button Canvas.Left="68" Canvas.Top="34" Width="96" Height="138"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.Left}"
+                        CornerRadius="60,12,8,12"
+                        Background="#283142" BorderBrush="#4CC2FF" BorderThickness="1.5"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="1 · L" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#E6EDF7" />
+                        <TextBlock Text="{Binding ButtonSlots[0].Summary}" FontSize="11" Foreground="#8FB7D8"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="82" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Right Click Zone -->
+                <Button Canvas.Left="176" Canvas.Top="34" Width="96" Height="138"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.Right}"
+                        CornerRadius="12,60,12,8"
+                        Background="#283142" BorderBrush="#4CC2FF" BorderThickness="1.5"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="2 · R" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#E6EDF7" />
+                        <TextBlock Text="{Binding ButtonSlots[1].Summary}" FontSize="11" Foreground="#8FB7D8"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="82" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Scroll Up -->
+                <Button Canvas.Left="150" Canvas.Top="40" Width="40" Height="28"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.ScrollUp}"
+                        CornerRadius="8,8,2,2"
+                        Background="#324158" BorderBrush="#66B8FF" BorderThickness="1"
+                        ToolTip.Tip="{Binding ButtonSlots[7].Summary}">
+                    <TextBlock Text="▲" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#DCEBFF" />
+                </Button>
+
+                <!-- Middle Click -->
+                <Button Canvas.Left="150" Canvas.Top="70" Width="40" Height="34"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.Middle}"
+                        CornerRadius="3"
+                        Background="#3B4E6B" BorderBrush="#4CC2FF" BorderThickness="1.5"
+                        ToolTip.Tip="{Binding ButtonSlots[2].Summary}">
+                    <TextBlock Text="● M" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFFFFF" />
+                </Button>
+
+                <!-- Scroll Down -->
+                <Button Canvas.Left="150" Canvas.Top="106" Width="40" Height="28"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.ScrollDown}"
+                        CornerRadius="2,2,8,8"
+                        Background="#324158" BorderBrush="#66B8FF" BorderThickness="1"
+                        ToolTip.Tip="{Binding ButtonSlots[8].Summary}">
+                    <TextBlock Text="▼" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#DCEBFF" />
+                </Button>
+
+                <!-- DPI+ -->
+                <Button Canvas.Left="146" Canvas.Top="142" Width="48" Height="28"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.DpiPlus}"
+                        CornerRadius="6"
+                        Background="#283142" BorderBrush="#5A6C8A" BorderThickness="1"
+                        ToolTip.Tip="{Binding ButtonSlots[3].Summary}">
+                    <TextBlock Text="DPI+" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#E6EDF7" />
+                </Button>
+
+                <!-- DPI- -->
+                <Button Canvas.Left="146" Canvas.Top="174" Width="48" Height="28"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.DpiMinus}"
+                        CornerRadius="6"
+                        Background="#283142" BorderBrush="#5A6C8A" BorderThickness="1"
+                        ToolTip.Tip="{Binding ButtonSlots[4].Summary}">
+                    <TextBlock Text="DPI-" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#E6EDF7" />
+                </Button>
+
+                <!-- Side Forward -->
+                <Button Canvas.Left="30" Canvas.Top="158" Width="44" Height="56"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.Forward}"
+                        CornerRadius="8"
+                        Background="#2C384D" BorderBrush="#4CC2FF" BorderThickness="1.2"
+                        ToolTip.Tip="{Binding ButtonSlots[5].Summary}">
+                    <TextBlock Text="FWD" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#E6EDF7" />
+                </Button>
+
+                <!-- Side Back -->
+                <Button Canvas.Left="30" Canvas.Top="222" Width="44" Height="56"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.Back}"
+                        CornerRadius="8"
+                        Background="#2C384D" BorderBrush="#4CC2FF" BorderThickness="1.2"
+                        ToolTip.Tip="{Binding ButtonSlots[6].Summary}">
+                    <TextBlock Text="BCK" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#E6EDF7" />
+                </Button>
+
+                <!-- Rapoo V Emblem -->
+                <TextBlock Canvas.Left="124" Canvas.Top="340" Width="92" TextAlignment="Center"
+                           Text="VT9PRO" FontSize="15" FontWeight="Bold" LetterSpacing="2" Foreground="#5B6982" />
+            </Canvas>
+        </Viewbox>
+
+        <!-- Bottom View of VT9PRO (Sensor + DIY Button) -->
+        <Viewbox Grid.Row="1" MaxHeight="440" IsVisible="{Binding IsBottomView}">
+            <Canvas Width="340" Height="450">
+                <Path Fill="#1B2029" Stroke="#445066" StrokeThickness="2"
+                      Data="M 170,22 C 235,22 275,65 282,145 C 288,220 278,315 262,365 C 245,415 215,432 170,432 C 125,432 95,415 78,365 C 62,315 52,220 58,145 C 65,65 105,22 170,22 Z" />
+                <!-- PTFE Skates -->
+                <Rectangle Canvas.Left="105" Canvas.Top="48" Width="130" Height="36" RadiusX="18" RadiusY="18" Fill="#2D3646" />
+                <Rectangle Canvas.Left="110" Canvas.Top="360" Width="120" Height="40" RadiusX="18" RadiusY="18" Fill="#2D3646" />
+                <!-- PAW3395/3398 Sensor Window -->
+                <Border Canvas.Left="146" Canvas.Top="192" Width="48" Height="64" CornerRadius="10"
+                        Background="#11151C" BorderBrush="#4CC2FF" BorderThickness="1.5">
+                    <Ellipse Width="18" Height="18" Fill="#1E3A5F" Stroke="#4CC2FF" StrokeThickness="1" />
+                </Border>
+                <!-- Power Switch Indicator -->
+                <Border Canvas.Left="128" Canvas.Top="135" Width="28" Height="40" CornerRadius="6"
+                        Background="#283142" BorderBrush="#5A6C8A" BorderThickness="1">
+                    <TextBlock Text="PWR" FontSize="8" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#9FB0C9" />
+                </Border>
+                <!-- Bottom DIY Button -->
+                <Button Canvas.Left="184" Canvas.Top="130" Width="56" Height="46"
+                        Command="{Binding SelectButtonByIdCommand}"
+                        CommandParameter="{x:Static m:MouseButtonId.Diy}"
+                        CornerRadius="10"
+                        Background="#324158" BorderBrush="#4CC2FF" BorderThickness="1.8"
+                        ToolTip.Tip="{Binding ButtonSlots[9].Summary}">
+                    <StackPanel Spacing="1">
+                        <TextBlock Text="DIY" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#FFFFFF" />
+                        <TextBlock Text="{Binding ButtonSlots[9].Summary}" FontSize="9" Foreground="#8FB7D8"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="48" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <!-- Storage Puck -->
+                <Ellipse Canvas.Left="135" Canvas.Top="280" Width="70" Height="70" Fill="#232A38" Stroke="#3B475C" StrokeThickness="1.5" />
+                <TextBlock Canvas.Left="135" Canvas.Top="307" Width="70" Text="2.4G" TextAlignment="Center" FontSize="11" Foreground="#6C7C96" />
+            </Canvas>
+        </Viewbox>
+    </Grid>
+</UserControl>

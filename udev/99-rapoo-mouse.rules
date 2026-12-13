@@ -1,0 +1,8 @@
+# Rapoo Gaming Mice & Wireless Receivers (VID 0x24AE)
+# Allows non-root users (and desktop session via uaccess) to configure the mouse over hidraw.
+# Install:
+#   sudo cp udev/99-rapoo-mouse.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+
+KERNEL=="hidraw*", ATTRS{idVendor}=="24ae", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="24ae", MODE="0666", TAG+="uaccess"

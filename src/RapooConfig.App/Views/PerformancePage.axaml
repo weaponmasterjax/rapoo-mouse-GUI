@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Class="RapooConfig.App.Views.PerformancePage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="14" MaxWidth="920">
+            <TextBlock Classes="PageTitle" Text="{Binding L[PerfTitle]}" Margin="0,0,0,6" />
+
+            <!-- Polling Rate -->
+            <ui:SettingsExpander Header="{Binding L[PerfPolling]}"
+                                 Description="{Binding L[PerfPollingDesc]}"
+                                 IsExpanded="{Binding Supports8K}">
+                <ui:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding AvailablePollingRates}"
+                              SelectedItem="{Binding PollingRateHz}"
+                              MinWidth="130">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <TextBlock Text="{Binding StringFormat={}{0} Hz}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsExpander.Footer>
+                <ui:SettingsExpanderItem Content="{Binding L[PerfOta8k]}" IsVisible="{Binding Supports8K}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <ToggleSwitch IsChecked="{Binding Support8K}" />
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
+            </ui:SettingsExpander>
+
+            <!-- Lift-Off Distance (1.0 - 2.0 mm, 11 steps) -->
+            <ui:SettingsExpander Header="{Binding L[PerfLod]}"
+                                 Description="{Binding L[PerfLodDesc]}">
+                <ui:SettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Slider Width="220" Minimum="0" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding LodLevel}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding LodLabel}" FontWeight="SemiBold" Width="60"
+                                   VerticalAlignment="Center" TextAlignment="Right" />
+                    </StackPanel>
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Motion Sync -->
+            <ui:SettingsExpander Header="{Binding L[PerfMotionSync]}"
+                                 Description="{Binding L[PerfMotionSyncDesc]}">
+                <ui:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding MotionSync}" />
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Angle Snapping -->
+            <ui:SettingsExpander Header="{Binding L[PerfAngleSnapping]}"
+                                 Description="{Binding L[PerfAngleSnappingDesc]}">
+                <ui:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding AngleSnapping}" />
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Ripple Control -->
+            <ui:SettingsExpander Header="{Binding L[PerfRipple]}"
+                                 Description="{Binding L[PerfRippleDesc]}">
+                <ui:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding RippleControl}" />
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Sensor Angle -->
+            <ui:SettingsExpander Header="{Binding L[PerfSensorAngle]}"
+                                 Description="{Binding L[PerfSensorAngleDesc]}">
+                <ui:SettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Slider Width="220" Minimum="-30" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding SensorAngle}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SensorAngleLabel}" FontWeight="SemiBold" Width="50"
+                                   VerticalAlignment="Center" TextAlignment="Right" />
+                    </StackPanel>
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Glass Surface Mode -->
+            <ui:SettingsExpander Header="{Binding L[PerfGlass]}"
+                                 Description="{Binding L[PerfGlassDesc]}">
+                <ui:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding GlassMode}" />
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Button Debounce -->
+            <ui:SettingsExpander Header="{Binding L[PerfDebounceDown]}">
+                <ui:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding DebounceOptions}"
+                              SelectedItem="{Binding KeyDownDebounceMs}"
+                              MinWidth="120">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <TextBlock Text="{Binding StringFormat={}{0} ms}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <ui:SettingsExpander Header="{Binding L[PerfDebounceUp]}">
+                <ui:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding DebounceOptions}"
+                              SelectedItem="{Binding KeyUpDebounceMs}"
+                              MinWidth="120">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <TextBlock Text="{Binding StringFormat={}{0} ms}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Wireless Sleep Timeout -->
+            <ui:SettingsExpander Header="{Binding L[PerfSleep]}">
+                <ui:SettingsExpander.Footer>
+                    <NumericUpDown Minimum="1" Maximum="60" Increment="1"
+                                   Value="{Binding SleepTimeMinutes}" Width="140" />
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

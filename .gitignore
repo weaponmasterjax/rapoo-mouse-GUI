@@ -1,0 +1,19 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+.idea/
+*.nupkg
+*.snupkg
+*.swp
+*~
+.DS_Store
+publish/
+TestResults/
+coverage*.xml

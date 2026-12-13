@@ -1,0 +1,106 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RapooConfig.App.ViewModels"
+        xmlns:views="using:RapooConfig.App.Views"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        x:Class="RapooConfig.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding L[AppTitle]}"
+        Width="1180" Height="780"
+        MinWidth="960" MinHeight="640"
+        Icon="avares://RapooConfig/Assets/app-icon.png"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- Top Device Status Header -->
+        <Border Padding="16,10"
+                Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                             Fill="#2CCB6B" IsVisible="{Binding IsConnected}" />
+                    <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                             Fill="#E85349" IsVisible="{Binding !IsConnected}" />
+                    <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="{Binding StatusBanner}" Classes="Caption" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <!-- Battery Pill -->
+                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1" CornerRadius="14" Padding="10,4"
+                            IsVisible="{Binding IsWireless}">
+                        <TextBlock Text="{Binding BatteryPercent, StringFormat=🔋 {0}%}" FontWeight="SemiBold" FontSize="12" />
+                    </Border>
+
+                    <!-- Firmware Pill -->
+                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1" CornerRadius="14" Padding="10,4"
+                            IsVisible="{Binding IsConnected}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding MouseFwVersion, StringFormat=M:v{0}}" FontSize="12" />
+                            <TextBlock Text="{Binding DongleFwVersion, StringFormat=D:v{0}}" FontSize="12"
+                                       IsVisible="{Binding IsWireless}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="{Binding L[Refresh]}" Command="{Binding RefreshDeviceCommand}"
+                            IsEnabled="{Binding !IsBusy}" />
+                    <Button Content="{Binding L[ApplyToMouse]}" Classes="accent"
+                            Command="{Binding ApplyToMouseCommand}"
+                            IsEnabled="{Binding IsConnected}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Global Unsaved Changes Bar -->
+        <ui:InfoBar Grid.Row="1"
+                    IsOpen="{Binding HasUnsavedChanges}"
+                    Severity="Informational"
+                    IsClosable="False"
+                    Title="{Binding L[UnsavedTitle]}"
+                    Message="{Binding L[UnsavedDesc]}">
+            <ui:InfoBar.ActionButton>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{Binding L[Revert]}" Command="{Binding RevertChangesCommand}" />
+                    <Button Content="{Binding L[ApplyToMouse]}" Classes="accent"
+                            Command="{Binding ApplyToMouseCommand}"
+                            IsEnabled="{Binding IsConnected}" />
+                </StackPanel>
+            </ui:InfoBar.ActionButton>
+        </ui:InfoBar>
+
+        <!-- Fluent NavigationView -->
+        <ui:NavigationView Grid.Row="2"
+                           x:Name="NavView"
+                           PaneDisplayMode="Left"
+                           OpenPaneLength="220"
+                           IsSettingsVisible="False"
+                           IsBackButtonVisible="False"
+                           SelectionChanged="OnNavSelectionChanged">
+            <ui:NavigationView.MenuItems>
+                <ui:NavigationViewItem Content="{Binding L[NavDashboard]}" Tag="0" IconSource="Home" IsSelected="True" />
+                <ui:NavigationViewItem Content="{Binding L[NavDpi]}" Tag="1" IconSource="Target" />
+                <ui:NavigationViewItem Content="{Binding L[NavButtons]}" Tag="2" IconSource="TouchPointer" />
+                <ui:NavigationViewItem Content="{Binding L[NavPerformance]}" Tag="3" IconSource="Setting" />
+                <ui:NavigationViewItem Content="{Binding L[NavMacros]}" Tag="4" IconSource="Play" />
+                <ui:NavigationViewItem Content="{Binding L[NavTools]}" Tag="5" IconSource="Repair" />
+            </ui:NavigationView.MenuItems>
+
+            <Panel x:Name="ContentHost">
+                <views:DashboardPage IsVisible="True" />
+                <views:DpiPage IsVisible="False" />
+                <views:ButtonsPage IsVisible="False" />
+                <views:PerformancePage IsVisible="False" />
+                <views:MacrosPage IsVisible="False" />
+                <views:ToolsPage IsVisible="False" />
+            </Panel>
+        </ui:NavigationView>
+    </Grid>
+</Window>

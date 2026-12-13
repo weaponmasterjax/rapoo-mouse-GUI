@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:m="using:RapooConfig.Protocol.Models"
+             xmlns:proto="using:RapooConfig.Protocol.Protocol"
+             x:Class="RapooConfig.App.Views.MacrosPage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="16" MaxWidth="1060">
+            <TextBlock Classes="PageTitle" Text="{Binding L[MacroTitle]}" />
+
+            <Grid ColumnDefinitions="260,*">
+                <!-- Left: Macro Library -->
+                <Border Classes="Card" Margin="0,0,18,0">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="SectionTitle" Text="{Binding L[MacroLibrary]}" />
+                        <ListBox ItemsSource="{Binding Macros}"
+                                 SelectedItem="{Binding SelectedMacro}"
+                                 MinHeight="320" MaxHeight="440">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:MacroDefinition">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="2,4">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" FontSize="11"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Text="{Binding AssignedSlot, StringFormat=Slot #{0}}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Content="{Binding L[MacroNew]}" Command="{Binding CreateMacroCommand}" Margin="0,0,6,6" />
+                            <Button Content="{Binding L[MacroDuplicate]}" Command="{Binding DuplicateMacroCommand}" Margin="0,0,6,6" />
+                            <Button Content="{Binding L[MacroDelete]}" Command="{Binding DeleteMacroCommand}" Margin="0,0,0,6" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Right: Macro Editor -->
+                <StackPanel Grid.Column="1" Spacing="14"
+                            IsEnabled="{Binding SelectedMacro, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Border Classes="Card">
+                        <Grid ColumnDefinitions="*,150,110,110">
+                            <StackPanel Spacing="4" Margin="0,0,10,0">
+                                <TextBlock Text="Name" Classes="Caption" />
+                                <TextBox Text="{Binding EditingMacroName}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,10,0">
+                                <TextBlock Text="{Binding L[MacroRepeatMode]}" Classes="Caption" />
+                                <ComboBox ItemsSource="{Binding MacroRepeatModes}"
+                                          SelectedItem="{Binding EditingMacroRepeatMode}"
+                                          HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="4" Margin="0,0,10,0">
+                                <TextBlock Text="{Binding L[MacroRepeatCount]}" Classes="Caption" />
+                                <NumericUpDown Minimum="1" Maximum="999" Value="{Binding EditingMacroRepeatCount}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Spacing="4">
+                                <TextBlock Text="{Binding L[BtnMacroSlot]}" Classes="Caption" />
+                                <ComboBox ItemsSource="{Binding MacroSlotIndices}"
+                                          SelectedItem="{Binding EditingMacroTargetSlot}"
+                                          HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Recorder Bar -->
+                    <Border Classes="Card">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Command="{Binding ToggleMacroRecordingCommand}" Classes="accent" Margin="0,0,10,0">
+                                    <Panel>
+                                        <TextBlock Text="{Binding L[MacroStartRec]}" IsVisible="{Binding !IsRecordingMacro}" />
+                                        <TextBlock Text="{Binding L[MacroStopRec]}" IsVisible="{Binding IsRecordingMacro}" />
+                                    </Panel>
+                                </Button>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding L[MacroDelayMode]}" VerticalAlignment="Center" Classes="Caption" />
+                                    <ComboBox SelectedIndex="{Binding MacroDelayModeIndex}" Width="130">
+                                        <ComboBoxItem Content="Real Delay" />
+                                        <ComboBoxItem Content="Fixed Delay" />
+                                        <ComboBoxItem Content="No Delay" />
+                                    </ComboBox>
+                                    <NumericUpDown Minimum="1" Maximum="10000" Value="{Binding MacroFixedDelayMs}"
+                                                   Width="110" IsVisible="{Binding MacroDelayModeIndex}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                    <Button Content="{Binding L[MacroSave]}" Command="{Binding SaveMacroLocalCommand}" />
+                                    <Button Content="{Binding L[MacroUpload]}" Classes="accent"
+                                            Command="{Binding UploadMacroToMouseCommand}"
+                                            IsEnabled="{Binding IsConnected}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="1" CornerRadius="6" Padding="12"
+                                    Focusable="True"
+                                    KeyDown="OnMacroRecordKeyDown"
+                                    KeyUp="OnMacroRecordKeyUp"
+                                    PointerPressed="OnMacroRecordPointerPressed"
+                                    PointerReleased="OnMacroRecordPointerReleased">
+                                <TextBlock Text="{Binding L[MacroRecArea]}" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Event List & Manual Step Builder -->
+                    <Border Classes="Card">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding CompiledMacroBytes, StringFormat=Compiled Size: {0} / 2720 B}"
+                                           Classes="Caption" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                    <Button Content="{Binding L[MacroMoveUp]}" Command="{Binding MoveMacroStepUpCommand}" />
+                                    <Button Content="{Binding L[MacroMoveDown]}" Command="{Binding MoveMacroStepDownCommand}" />
+                                    <Button Content="{Binding L[MacroRemoveStep]}" Command="{Binding RemoveMacroStepCommand}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <ListBox ItemsSource="{Binding EditingMacroEvents}"
+                                     SelectedItem="{Binding SelectedMacroEvent}"
+                                     MinHeight="180" MaxHeight="240">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MacroEventViewModel">
+                                        <Grid ColumnDefinitions="120,*,110" Margin="2">
+                                            <TextBlock Text="{Binding KindLabel}" FontWeight="SemiBold" Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding DetailLabel}" Margin="0,0,10,0" />
+                                            <NumericUpDown Grid.Column="2" Minimum="0" Maximum="30000"
+                                                           Value="{Binding DelayMs}"
+                                                           IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:MacroEventKind.Delay}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <WrapPanel Orientation="Horizontal">
+                                <NumericUpDown Minimum="1" Maximum="30000" Value="{Binding InsertDelayMs}" Width="110" Margin="0,0,6,6" />
+                                <Button Content="{Binding L[MacroAddDelay]}" Command="{Binding AddDelayStepCommand}" Margin="0,0,12,6" />
+
+                                <ComboBox ItemsSource="{Binding HidKeys}" SelectedItem="{Binding InsertHidKey}" Width="130" Margin="0,0,6,6">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="proto:HidKeyEntry">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Content="{Binding L[MacroAddKey]}" Command="{Binding AddKeyPairStepCommand}" Margin="0,0,12,6" />
+
+                                <ComboBox ItemsSource="{Binding MacroMouseButtons}" SelectedItem="{Binding InsertMouseButton}" Width="110" Margin="0,0,6,6" />
+                                <Button Content="{Binding L[MacroAddMouse]}" Command="{Binding AddMousePairStepCommand}" Margin="0,0,12,6" />
+
+                                <NumericUpDown Minimum="-2048" Maximum="2047" Value="{Binding InsertMoveX}" Width="90" Margin="0,0,4,6" />
+                                <NumericUpDown Minimum="-2048" Maximum="2047" Value="{Binding InsertMoveY}" Width="90" Margin="0,0,6,6" />
+                                <Button Content="{Binding L[MacroAddMove]}" Command="{Binding AddMoveStepCommand}" Margin="0,0,0,6" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
