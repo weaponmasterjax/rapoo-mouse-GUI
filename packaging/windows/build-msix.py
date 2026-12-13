@@ -414,6 +414,13 @@ def verify_msix(msix_path: Path) -> None:
                         raise AssertionError(f"SHA-256 mismatch for {arcname} block {idx}")
                     reconstructed_len += len(chunk_raw)
 
+                if method == 8 and cursor < actual_comp_sz:
+                    # makeappx.exe flushes every block with Z_FULL_FLUSH and appends a final empty Z_FINISH block (e.g. 0x03 0x00)
+                    trailing = compressed_stream[cursor:]
+                    tail_dec = zlib.decompressobj(-15)
+                    if tail_dec.decompress(trailing) == b"" and tail_dec.eof and tail_dec.unused_data == b"":
+                        cursor = actual_comp_sz
+
                 if cursor != actual_comp_sz or reconstructed_len != expected_size:
                     raise AssertionError(
                         f"Stream boundary mismatch for {arcname}: cursor={cursor}/{actual_comp_sz}, inflated={reconstructed_len}/{expected_size}"
