@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using FluentAvalonia.UI.Controls;
 
 namespace RapooConfig.App.Views;
@@ -8,6 +10,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+    }
+
+    private void OnMinimizeToTrayClicked(object? sender, RoutedEventArgs e)
+    {
+        (Application.Current as App)?.MinimizeToTray();
     }
 
     private void OnNavSelectionChanged(object? sender, NavigationViewSelectionChangedEventArgs e)

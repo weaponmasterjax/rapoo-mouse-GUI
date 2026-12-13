@@ -1,9 +1,9 @@
-.TH RAPOO-LEGACY-CONFIG 1 "December 2026" "rapoo-legacy-config 1.0.1" "User Commands"
+.TH RAPOO-LEGACY-CONFIG 1 "December 2026" "rapoo-legacy-config 1.1.0" "User Commands"
 .SH NAME
 rapoo-legacy-config \- offline configurator for legacy Rapoo gaming mice and keyboards
 .SH SYNOPSIS
 .B rapoo-legacy-config
-[\fB\-\-probe\fR]
+[\fB\-\-probe\fR|\fB\-\-minimized\fR]
 .SH DESCRIPTION
 .B rapoo-legacy-config
 is an open-source configuration utility for 131 legacy Rapoo gaming mice, wireless
@@ -16,6 +16,9 @@ When invoked with no options, it launches the FluentAvalonia desktop interface
 with system tray telemetry, DPI/button/sensor tuning, macro editing, RGB lighting,
 and OLED canvas editing.
 .SH OPTIONS
+.TP
+.B \-\-minimized\fR, \fB\-\-tray
+Start hidden in the KDE / GNOME system tray with live battery status monitoring.
 .TP
 .B \-\-probe
 Run a read-only HID hardware probe against all connected Rapoo (VID 0x24AE)

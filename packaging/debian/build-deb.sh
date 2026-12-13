@@ -214,7 +214,7 @@ Architecture: ${ARCH}
 Maintainer: Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>
 Installed-Size: ${INSTALLED_SIZE}
 Depends: ${DEPENDS}
-Recommends: desktop-file-utils, libayatana-appindicator3-1 | libappindicator3-1, xdg-utils
+Recommends: desktop-file-utils, libayatana-appindicator3-1 | libappindicator3-1, libglib2.0-bin | libnotify-bin, xdg-utils
 Section: utils
 Priority: optional
 Homepage: https://github.com/weaponmasterjax/rapoo_mouse_legacy

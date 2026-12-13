@@ -47,10 +47,23 @@ public sealed class StorageTests : IDisposable
         Assert.Equal("Quick Tap", loadedMacros[0].Name);
         Assert.Equal(MacroRepeatMode.WhileHeld, loadedMacros[0].RepeatMode);
 
-        repo.SavePreferences(new AppPreferences { Language = "en-US", Theme = "Dark", BatteryPollSeconds = 15 });
+        repo.SavePreferences(new AppPreferences
+        {
+            Language = "en-US",
+            Theme = "Dark",
+            BatteryPollSeconds = 15,
+            MinimizeToTrayOnMinimize = true,
+            MinimizeToTrayOnClose = false,
+            ShowTrayBatteryBadge = true,
+            LowBatteryNotification = false
+        });
         var prefs = repo.LoadPreferences();
         Assert.Equal("en-US", prefs.Language);
         Assert.Equal(15, prefs.BatteryPollSeconds);
+        Assert.True(prefs.MinimizeToTrayOnMinimize);
+        Assert.False(prefs.MinimizeToTrayOnClose);
+        Assert.True(prefs.ShowTrayBatteryBadge);
+        Assert.False(prefs.LowBatteryNotification);
     }
 
     public void Dispose()

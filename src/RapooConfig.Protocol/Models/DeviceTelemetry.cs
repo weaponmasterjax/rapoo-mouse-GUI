@@ -20,7 +20,10 @@ public sealed class AppPreferences
     public string Language { get; set; } = "zh-CN";
     public string Theme { get; set; } = "System";
     public int BatteryPollSeconds { get; set; } = 30;
-    public bool MinimizeToTrayOnClose { get; set; } = false;
+    public bool MinimizeToTrayOnMinimize { get; set; } = true;
+    public bool MinimizeToTrayOnClose { get; set; } = true;
+    public bool ShowTrayBatteryBadge { get; set; } = true;
+    public bool LowBatteryNotification { get; set; } = true;
 }
 
 public sealed record PairingProgress(

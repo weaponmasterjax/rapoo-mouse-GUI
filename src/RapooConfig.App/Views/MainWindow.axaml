@@ -53,6 +53,7 @@
                         </StackPanel>
                     </Border>
 
+                    <Button Content="{Binding L[TrayMinimizeBtn]}" Click="OnMinimizeToTrayClicked" />
                     <Button Content="{Binding L[Refresh]}" Command="{Binding RefreshDeviceCommand}"
                             IsEnabled="{Binding !IsBusy}" />
                     <Button Content="{Binding L[ApplyToMouse]}" Classes="accent"

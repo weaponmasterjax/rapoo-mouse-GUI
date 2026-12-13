@@ -59,6 +59,17 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["ApplyToMouse"] = "应用到设备",
         ["Revert"] = "撤销更改",
         ["ShowWindow"] = "显示主窗口",
+        ["HideToTray"] = "隐藏到托盘",
+        ["TrayMinimizeBtn"] = "最小化到托盘",
+        ["TrayBatteryNotify"] = "推送电量通知",
+        ["TrayBatteryFmt"] = "电量 {0}%",
+        ["TrayMinimizedTitle"] = "Rapoo Legacy 已最小化到托盘",
+        ["TrayMinimizedBody"] = "可在 KDE / GNOME 系统托盘查看实时电量，点击托盘图标恢复窗口。",
+        ["LowBatteryTitle"] = "雷柏设备电量过低",
+        ["LowBatteryBody"] = "{0} 电量仅剩 {1}%，请及时充电。",
+        ["BatteryStatusTitle"] = "{0} 电量状态",
+        ["BatteryStatusBody"] = "当前电量：{0}% ({1}) · 回报率 {2} Hz",
+        ["BatteryWiredBody"] = "当前为有线连接模式 ({0} Hz)",
         ["Quit"] = "退出",
 
         ["DashTelemetry"] = "实时硬件状态",
@@ -192,6 +203,10 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["ToolsLang"] = "界面语言",
         ["ToolsTheme"] = "应用主题",
         ["ToolsPollSec"] = "电量轮询间隔 (秒)",
+        ["ToolsMinOnMin"] = "最小化时隐藏到系统托盘",
+        ["ToolsMinOnClose"] = "关闭主窗口时最小化到托盘",
+        ["ToolsTrayBattery"] = "在 KDE / GNOME 托盘图标显示电量",
+        ["ToolsLowBattNotify"] = "低电量桌面通知 (KDE / GNOME)",
     };
 
     private static readonly Dictionary<string, string> EnUs = new()
@@ -222,6 +237,17 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["ApplyToMouse"] = "Apply to Device",
         ["Revert"] = "Revert",
         ["ShowWindow"] = "Show Window",
+        ["HideToTray"] = "Hide to Tray",
+        ["TrayMinimizeBtn"] = "Minimize to Tray",
+        ["TrayBatteryNotify"] = "Notify Battery Status",
+        ["TrayBatteryFmt"] = "Battery {0}%",
+        ["TrayMinimizedTitle"] = "Rapoo Legacy minimized to tray",
+        ["TrayMinimizedBody"] = "Live battery status stays visible in your KDE / GNOME tray. Click the icon to restore.",
+        ["LowBatteryTitle"] = "Low Rapoo Device Battery",
+        ["LowBatteryBody"] = "{0} battery is at {1}%. Please recharge soon.",
+        ["BatteryStatusTitle"] = "{0} Battery Status",
+        ["BatteryStatusBody"] = "Battery: {0}% ({1}) · Polling {2} Hz",
+        ["BatteryWiredBody"] = "Connected in wired USB mode ({0} Hz)",
         ["Quit"] = "Quit",
 
         ["DashTelemetry"] = "Live Hardware Status",
@@ -355,5 +381,9 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["ToolsLang"] = "Language",
         ["ToolsTheme"] = "Theme",
         ["ToolsPollSec"] = "Battery Poll Interval (sec)",
+        ["ToolsMinOnMin"] = "Minimize to system tray",
+        ["ToolsMinOnClose"] = "Minimize to tray on close",
+        ["ToolsTrayBattery"] = "Show battery level in KDE / GNOME tray icon",
+        ["ToolsLowBattNotify"] = "Desktop low-battery notification (KDE / GNOME)",
     };
 }

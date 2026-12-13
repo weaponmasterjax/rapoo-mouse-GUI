@@ -15,6 +15,10 @@ internal static class Program
             return RunReadOnlyProbeAsync().GetAwaiter().GetResult();
         }
 
+        App.StartMinimized = args.Any(a =>
+            string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         return 0;
     }

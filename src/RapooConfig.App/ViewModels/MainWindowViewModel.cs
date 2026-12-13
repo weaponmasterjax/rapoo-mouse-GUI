@@ -211,12 +211,45 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _selectedLanguage = "zh-CN";
     [ObservableProperty] private string _selectedTheme = "System";
     [ObservableProperty] private int _batteryPollSeconds = 30;
+    [ObservableProperty] private bool _minimizeToTrayOnMinimize = true;
+    [ObservableProperty] private bool _minimizeToTrayOnClose = true;
+    [ObservableProperty] private bool _showTrayBatteryBadge = true;
+    [ObservableProperty] private bool _lowBatteryNotification = true;
+    private int _lastNotifiedLowBatteryThreshold = int.MaxValue;
     public IReadOnlyList<string> Languages { get; } = ["zh-CN", "en-US"];
     public IReadOnlyList<string> Themes { get; } = ["System", "Dark", "Light"];
 
-    public string TrayTooltip => IsConnected
-        ? $"{DeviceName} — {(BatteryPercent >= 0 ? $"{BatteryPercent}%" : "Wired")}"
-        : (IsPreviewMode ? $"{DeviceName} (Preview)" : L["Disconnected"]);
+    public string TrayBatteryLine
+    {
+        get
+        {
+            if (IsConnected)
+            {
+                return IsWireless && BatteryPercent >= 0
+                    ? $"{DeviceName} · {string.Format(L["TrayBatteryFmt"], BatteryPercent)}"
+                    : $"{DeviceName} · {L["Wired"]}";
+            }
+            if (IsPreviewMode)
+                return $"{DeviceName} · {L["PreviewModeBadge"]}";
+            return L["Disconnected"];
+        }
+    }
+
+    public string TrayTooltip
+    {
+        get
+        {
+            if (!IsConnected)
+                return IsPreviewMode ? $"{DeviceName} ({L["PreviewModeBadge"]})" : L["Disconnected"];
+
+            string batteryPart = IsWireless && BatteryPercent >= 0
+                ? string.Format(L["TrayBatteryFmt"], BatteryPercent)
+                : L["Wired"];
+            return IsMouse
+                ? $"{DeviceName}\n{batteryPart} · {ActiveDpiDisplay} · {PollingRateHz} Hz"
+                : $"{DeviceName}\n{batteryPart}";
+        }
+    }
 
     public MainWindowViewModel()
     {
@@ -229,6 +262,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _selectedLanguage = prefs.Language;
         _selectedTheme = prefs.Theme;
         _batteryPollSeconds = Math.Clamp(prefs.BatteryPollSeconds, 5, 300);
+        _minimizeToTrayOnMinimize = prefs.MinimizeToTrayOnMinimize;
+        _minimizeToTrayOnClose = prefs.MinimizeToTrayOnClose;
+        _showTrayBatteryBadge = prefs.ShowTrayBatteryBadge;
+        _lowBatteryNotification = prefs.LowBatteryNotification;
         L.Language = _selectedLanguage;
         ApplyTheme(_selectedTheme);
 
@@ -538,7 +575,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             _committedConfig = cfg.Clone();
             LoadConfigurationIntoEditor(cfg, markDirty: false);
             StatusBanner = $"{DeviceName} · {ConnectionLabel} · {profile.Protocol} · FW v{MouseFwVersion}";
-            OnPropertyChanged(nameof(TrayTooltip));
+            NotifyTrayPropertiesChanged();
+            CheckLowBatteryNotification();
         }
         catch (Exception ex)
         {
@@ -567,7 +605,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _committedConfig = previewCfg.Clone();
         LoadConfigurationIntoEditor(previewCfg, markDirty: false);
         StatusBanner = $"{L["PreviewModeBadge"]} · {SelectedCatalogDevice.ModelName} ({SelectedCatalogDevice.Protocol})";
-        OnPropertyChanged(nameof(TrayTooltip));
+        NotifyTrayPropertiesChanged();
     }
 
     [RelayCommand]
@@ -588,7 +626,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         ConnectionLabel = L["Disconnected"];
         DevicePath = string.Empty;
         VidPidLabel = string.Empty;
-        OnPropertyChanged(nameof(TrayTooltip));
+        _lastNotifiedLowBatteryThreshold = int.MaxValue;
+        NotifyTrayPropertiesChanged();
     }
 
     private async Task PollTelemetryTickAsync()
@@ -607,7 +646,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             BatteryPercent = tel.BatteryPercent;
             MouseFwVersion = tel.MouseFirmwareVersion;
             DongleFwVersion = tel.DongleFirmwareVersion;
-            OnPropertyChanged(nameof(TrayTooltip));
+            NotifyTrayPropertiesChanged();
+            CheckLowBatteryNotification();
         }
         catch
         {
@@ -1592,8 +1632,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         SavePrefs();
         PopulateFunctionCatalog();
         foreach (var b in ButtonSlots) b.NotifyDisplayChanged();
-        OnPropertyChanged(nameof(TrayTooltip));
         ConnectionLabel = IsPreviewMode ? L["PreviewModeBadge"] : (IsConnected ? (IsWireless ? L["Wireless"] : L["Wired"]) : L["Disconnected"]);
+        NotifyTrayPropertiesChanged();
     }
 
     partial void OnSelectedThemeChanged(string value)
@@ -1608,13 +1648,91 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         SavePrefs();
     }
 
+    partial void OnMinimizeToTrayOnMinimizeChanged(bool value) => SavePrefs();
+
+    partial void OnMinimizeToTrayOnCloseChanged(bool value) => SavePrefs();
+
+    partial void OnShowTrayBatteryBadgeChanged(bool value)
+    {
+        SavePrefs();
+        NotifyTrayPropertiesChanged();
+    }
+
+    partial void OnLowBatteryNotificationChanged(bool value) => SavePrefs();
+
+    private void NotifyTrayPropertiesChanged()
+    {
+        OnPropertyChanged(nameof(TrayBatteryLine));
+        OnPropertyChanged(nameof(TrayTooltip));
+    }
+
+    private void CheckLowBatteryNotification()
+    {
+        if (!LowBatteryNotification || !IsConnected || !IsWireless || BatteryPercent < 0)
+            return;
+
+        int warnThreshold = Math.Clamp(LowBatteryThresholdPercent, 5, 50);
+        if (BatteryPercent > warnThreshold + 5)
+        {
+            _lastNotifiedLowBatteryThreshold = int.MaxValue;
+            return;
+        }
+
+        int criticalThreshold = Math.Min(10, warnThreshold);
+        if (BatteryPercent <= criticalThreshold && _lastNotifiedLowBatteryThreshold > criticalThreshold)
+        {
+            _lastNotifiedLowBatteryThreshold = criticalThreshold;
+            _ = DesktopNotificationService.SendAsync(
+                L["LowBatteryTitle"],
+                string.Format(L["LowBatteryBody"], DeviceName, BatteryPercent),
+                critical: true,
+                replaceId: 1002);
+        }
+        else if (BatteryPercent <= warnThreshold && _lastNotifiedLowBatteryThreshold > warnThreshold)
+        {
+            _lastNotifiedLowBatteryThreshold = warnThreshold;
+            _ = DesktopNotificationService.SendAsync(
+                L["LowBatteryTitle"],
+                string.Format(L["LowBatteryBody"], DeviceName, BatteryPercent),
+                critical: false,
+                replaceId: 1002);
+        }
+    }
+
+    public Task NotifyCurrentBatteryStatusAsync()
+    {
+        string title;
+        string body;
+        if (!IsConnected)
+        {
+            title = L["AppTitle"];
+            body = L["Disconnected"];
+        }
+        else if (IsWireless && BatteryPercent >= 0)
+        {
+            title = string.Format(L["BatteryStatusTitle"], DeviceName);
+            body = string.Format(L["BatteryStatusBody"], BatteryPercent, L["Wireless"], PollingRateHz);
+        }
+        else
+        {
+            title = string.Format(L["BatteryStatusTitle"], DeviceName);
+            body = string.Format(L["BatteryWiredBody"], PollingRateHz);
+        }
+
+        return DesktopNotificationService.SendAsync(title, body, critical: false, replaceId: 1001);
+    }
+
     private void SavePrefs()
     {
         _repository.SavePreferences(new AppPreferences
         {
             Language = SelectedLanguage,
             Theme = SelectedTheme,
-            BatteryPollSeconds = BatteryPollSeconds
+            BatteryPollSeconds = BatteryPollSeconds,
+            MinimizeToTrayOnMinimize = MinimizeToTrayOnMinimize,
+            MinimizeToTrayOnClose = MinimizeToTrayOnClose,
+            ShowTrayBatteryBadge = ShowTrayBatteryBadge,
+            LowBatteryNotification = LowBatteryNotification
         });
     }
 
