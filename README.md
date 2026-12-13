@@ -36,7 +36,7 @@ Reverse-engineered directly from `RapooGameDev.exe` v1.6.29 with zero login, clo
 Build a self-contained Debian package (includes CLI launcher `/usr/bin/rapoo-legacy-config`, desktop entry, AppStream metadata, hicolor icons, manpage, and `uaccess` udev rules):
 
 ```bash
-# Quick build into dist/rapoo-legacy-config_1.2.0-1_amd64.deb
+# Quick build into dist/rapoo-legacy-config_1.2.1-1_amd64.deb
 ./packaging/debian/build-deb.sh
 
 # Or via standard Debian toolchain (outputs ../*.deb)
@@ -46,7 +46,7 @@ dpkg-buildpackage -b -uc -us
 Install and run:
 
 ```bash
-sudo apt install ./dist/rapoo-legacy-config_1.2.0-1_amd64.deb
+sudo apt install ./dist/rapoo-legacy-config_1.2.1-1_amd64.deb
 rapoo-legacy-config --probe
 rapoo-legacy-config
 ```
@@ -85,8 +85,8 @@ rapoo-legacy-config
 To install a self-signed `.msix` locally on Windows (elevated PowerShell):
 
 ```powershell
-Import-Certificate -FilePath .\dist\RapooLegacyConfig_1.2.0.0_x64.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
-Add-AppxPackage .\dist\RapooLegacyConfig_1.2.0.0_x64.msix
+Import-Certificate -FilePath .\dist\RapooLegacyConfig_1.2.1.0_x64.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage .\dist\RapooLegacyConfig_1.2.1.0_x64.msix
 ```
 
 ### Cross-Build `.msix` on Linux / macOS
@@ -95,10 +95,10 @@ Add-AppxPackage .\dist\RapooLegacyConfig_1.2.0.0_x64.msix
 ./packaging/windows/build-msix.sh
 ```
 
-This generates and strictly verifies `dist/RapooLegacyConfig_1.2.0.0_x64.msix` (ZIP, `AppxManifest.xml`, `AppxBlockMap.xml` 64 KiB SHA-256 chunks, and `[Content_Types].xml`). Sign it on Windows before installation:
+This generates and strictly verifies `dist/RapooLegacyConfig_1.2.1.0_x64.msix` (ZIP, `AppxManifest.xml`, `AppxBlockMap.xml` 64 KiB SHA-256 chunks, and `[Content_Types].xml`). Sign it on Windows before installation:
 
 ```powershell
-.\packaging\windows\build-msix.ps1 -SignOnly .\dist\RapooLegacyConfig_1.2.0.0_x64.msix -SelfSign
+.\packaging\windows\build-msix.ps1 -SignOnly .\dist\RapooLegacyConfig_1.2.1.0_x64.msix -SelfSign
 ```
 
 Or build a standalone binary without packaging:
