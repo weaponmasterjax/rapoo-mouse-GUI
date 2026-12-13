@@ -48,7 +48,7 @@
                         <TextBlock Classes="Caption" Text="{Binding L[DashLod]}" />
                         <TextBlock FontSize="26" FontWeight="Bold" Text="{Binding LodLabel}" />
                         <TextBlock Classes="Caption"
-                                   Text="{Binding MouseFwVersion, StringFormat=Mouse FW v{0}}" />
+                                   Text="{Binding MouseFwVersion, StringFormat=FW v{0}}" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
@@ -66,12 +66,12 @@
                             <Button Content="{Binding L[ProfileExport]}" Click="OnExportProfileClicked"
                                     IsEnabled="{Binding SelectedProfile, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             <Button Content="{Binding L[FactoryReset]}" Click="OnFactoryResetClicked"
-                                    IsEnabled="{Binding IsConnected}" />
+                                    IsEnabled="{Binding CanWriteLive}" />
                         </StackPanel>
                     </Grid>
 
                     <Grid ColumnDefinitions="*,Auto">
-                <TextBox Text="{Binding NewProfileName}" Watermark="Profile name..." Margin="0,0,8,0" />
+                        <TextBox Text="{Binding NewProfileName}" Watermark="Profile name..." Margin="0,0,8,0" />
                         <Button Grid.Column="1" Content="{Binding L[ProfileNew]}"
                                 Classes="accent"
                                 Command="{Binding CreateProfileCommand}" />

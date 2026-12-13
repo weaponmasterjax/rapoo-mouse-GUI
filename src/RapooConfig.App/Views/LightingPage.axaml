@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Class="RapooConfig.App.Views.LightingPage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="16" MaxWidth="920">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="PageTitle" Text="{Binding L[LightTitle]}" />
+                    <TextBlock Classes="Caption" Text="{Binding L[LightSubtitle]}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="{Binding L[LightApply]}" Classes="accent"
+                        Command="{Binding ApplyLightingCommand}"
+                        IsEnabled="{Binding CanWriteLive}"
+                        VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Mode -->
+            <ui:SettingsExpander Header="{Binding L[LightMode]}" IsExpanded="True">
+                <ui:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding LightModeNames}"
+                              SelectedIndex="{Binding LightModeIndex}"
+                              MinWidth="240" />
+                </ui:SettingsExpander.Footer>
+
+                <ui:SettingsExpanderItem Content="{Binding L[LightSpeed]}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Slider Width="200" Minimum="0" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding LightSpeed}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding LightSpeed}" Width="24" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
+
+                <ui:SettingsExpanderItem Content="{Binding L[LightBrightness]}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Slider Width="200" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding LightBrightness}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding LightBrightness}" Width="24" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
+            </ui:SettingsExpander>
+
+            <!-- RGB Color Zones -->
+            <Border Classes="Card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="SectionTitle" Text="{Binding L[LightColor]}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding L[LightZone]}" VerticalAlignment="Center" Classes="Caption" />
+                            <ComboBox ItemsSource="{Binding AvailableZones}"
+                                      SelectedIndex="{Binding SelectedZoneIndex}"
+                                      MinWidth="80">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="x:Int32">
+                                        <TextBlock Text="{Binding StringFormat=Zone {0}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="110,*">
+                        <Border Width="92" Height="92" CornerRadius="10"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                Background="{Binding ZoneColorBrush}"
+                                Margin="0,0,18,0"
+                                VerticalAlignment="Center" />
+
+                        <StackPanel Grid.Column="1" Spacing="10">
+                            <Grid ColumnDefinitions="30,*,60">
+                                <TextBlock Text="R" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding ZoneColorR}" Margin="0,0,10,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding ZoneColorR}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid ColumnDefinitions="30,*,60">
+                                <TextBlock Text="G" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding ZoneColorG}" Margin="0,0,10,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding ZoneColorG}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid ColumnDefinitions="30,*,60">
+                                <TextBlock Text="B" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding ZoneColorB}" Margin="0,0,10,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding ZoneColorB}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,140,*" Margin="0,4,0,0">
+                        <TextBlock Text="Hex:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Grid.Column="1" Text="{Binding ZoneColorHex}" FontFamily="Monospace" Margin="0,0,16,0" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding L[LightPresets]}" VerticalAlignment="Center" Classes="Caption" Margin="0,0,4,0" />
+                            <ItemsControl ItemsSource="{Binding LightPresetHexColors}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Button Content="{Binding}" FontFamily="Monospace" FontSize="11" Padding="8,4"
+                                                Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SelectLightPresetColorCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

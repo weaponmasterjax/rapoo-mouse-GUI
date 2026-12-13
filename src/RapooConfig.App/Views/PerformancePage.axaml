@@ -31,63 +31,66 @@
                 </ui:SettingsExpanderItem>
             </ui:SettingsExpander>
 
-            <!-- Lift-Off Distance (1.0 - 2.0 mm, 11 steps) -->
-            <ui:SettingsExpander Header="{Binding L[PerfLod]}"
-                                 Description="{Binding L[PerfLodDesc]}">
-                <ui:SettingsExpander.Footer>
-                    <StackPanel Orientation="Horizontal" Spacing="14">
-                        <Slider Width="220" Minimum="0" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                                Value="{Binding LodLevel}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding LodLabel}" FontWeight="SemiBold" Width="60"
-                                   VerticalAlignment="Center" TextAlignment="Right" />
-                    </StackPanel>
-                </ui:SettingsExpander.Footer>
-            </ui:SettingsExpander>
+            <!-- Advanced Optical Sensor Controls (visible when HasSensorTuning is true) -->
+            <StackPanel Spacing="14" IsVisible="{Binding HasSensorTuning}">
+                <!-- Lift-Off Distance (1.0 - 2.0 mm, 11 steps) -->
+                <ui:SettingsExpander Header="{Binding L[PerfLod]}"
+                                     Description="{Binding L[PerfLodDesc]}">
+                    <ui:SettingsExpander.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Slider Width="220" Minimum="0" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding LodLevel}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding LodLabel}" FontWeight="SemiBold" Width="60"
+                                       VerticalAlignment="Center" TextAlignment="Right" />
+                        </StackPanel>
+                    </ui:SettingsExpander.Footer>
+                </ui:SettingsExpander>
 
-            <!-- Motion Sync -->
-            <ui:SettingsExpander Header="{Binding L[PerfMotionSync]}"
-                                 Description="{Binding L[PerfMotionSyncDesc]}">
-                <ui:SettingsExpander.Footer>
-                    <ToggleSwitch IsChecked="{Binding MotionSync}" />
-                </ui:SettingsExpander.Footer>
-            </ui:SettingsExpander>
+                <!-- Motion Sync -->
+                <ui:SettingsExpander Header="{Binding L[PerfMotionSync]}"
+                                     Description="{Binding L[PerfMotionSyncDesc]}">
+                    <ui:SettingsExpander.Footer>
+                        <ToggleSwitch IsChecked="{Binding MotionSync}" />
+                    </ui:SettingsExpander.Footer>
+                </ui:SettingsExpander>
 
-            <!-- Angle Snapping -->
-            <ui:SettingsExpander Header="{Binding L[PerfAngleSnapping]}"
-                                 Description="{Binding L[PerfAngleSnappingDesc]}">
-                <ui:SettingsExpander.Footer>
-                    <ToggleSwitch IsChecked="{Binding AngleSnapping}" />
-                </ui:SettingsExpander.Footer>
-            </ui:SettingsExpander>
+                <!-- Angle Snapping -->
+                <ui:SettingsExpander Header="{Binding L[PerfAngleSnapping]}"
+                                     Description="{Binding L[PerfAngleSnappingDesc]}">
+                    <ui:SettingsExpander.Footer>
+                        <ToggleSwitch IsChecked="{Binding AngleSnapping}" />
+                    </ui:SettingsExpander.Footer>
+                </ui:SettingsExpander>
 
-            <!-- Ripple Control -->
-            <ui:SettingsExpander Header="{Binding L[PerfRipple]}"
-                                 Description="{Binding L[PerfRippleDesc]}">
-                <ui:SettingsExpander.Footer>
-                    <ToggleSwitch IsChecked="{Binding RippleControl}" />
-                </ui:SettingsExpander.Footer>
-            </ui:SettingsExpander>
+                <!-- Ripple Control -->
+                <ui:SettingsExpander Header="{Binding L[PerfRipple]}"
+                                     Description="{Binding L[PerfRippleDesc]}">
+                    <ui:SettingsExpander.Footer>
+                        <ToggleSwitch IsChecked="{Binding RippleControl}" />
+                    </ui:SettingsExpander.Footer>
+                </ui:SettingsExpander>
 
-            <!-- Sensor Angle -->
-            <ui:SettingsExpander Header="{Binding L[PerfSensorAngle]}"
-                                 Description="{Binding L[PerfSensorAngleDesc]}">
-                <ui:SettingsExpander.Footer>
-                    <StackPanel Orientation="Horizontal" Spacing="14">
-                        <Slider Width="220" Minimum="-30" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"
-                                Value="{Binding SensorAngle}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding SensorAngleLabel}" FontWeight="SemiBold" Width="50"
-                                   VerticalAlignment="Center" TextAlignment="Right" />
-                    </StackPanel>
-                </ui:SettingsExpander.Footer>
-            </ui:SettingsExpander>
+                <!-- Sensor Angle -->
+                <ui:SettingsExpander Header="{Binding L[PerfSensorAngle]}"
+                                     Description="{Binding L[PerfSensorAngleDesc]}">
+                    <ui:SettingsExpander.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Slider Width="220" Minimum="-30" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding SensorAngle}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SensorAngleLabel}" FontWeight="SemiBold" Width="50"
+                                       VerticalAlignment="Center" TextAlignment="Right" />
+                        </StackPanel>
+                    </ui:SettingsExpander.Footer>
+                </ui:SettingsExpander>
 
-            <!-- Glass Surface Mode -->
-            <ui:SettingsExpander Header="{Binding L[PerfGlass]}"
-                                 Description="{Binding L[PerfGlassDesc]}">
-                <ui:SettingsExpander.Footer>
-                    <ToggleSwitch IsChecked="{Binding GlassMode}" />
-                </ui:SettingsExpander.Footer>
-            </ui:SettingsExpander>
+                <!-- Glass Surface Mode -->
+                <ui:SettingsExpander Header="{Binding L[PerfGlass]}"
+                                     Description="{Binding L[PerfGlassDesc]}">
+                    <ui:SettingsExpander.Footer>
+                        <ToggleSwitch IsChecked="{Binding GlassMode}" />
+                    </ui:SettingsExpander.Footer>
+                </ui:SettingsExpander>
+            </StackPanel>
 
             <!-- Button Debounce -->
             <ui:SettingsExpander Header="{Binding L[PerfDebounceDown]}">
@@ -119,11 +122,35 @@
             </ui:SettingsExpander>
 
             <!-- Wireless Sleep Timeout -->
-            <ui:SettingsExpander Header="{Binding L[PerfSleep]}">
+            <ui:SettingsExpander Header="{Binding L[PerfSleep]}" IsVisible="{Binding IsWireless}">
                 <ui:SettingsExpander.Footer>
                     <NumericUpDown Minimum="1" Maximum="60" Increment="1"
                                    Value="{Binding SleepTimeMinutes}" Width="140" />
                 </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Power Saving Policy (visible when HasPowerSaving is true) -->
+            <ui:SettingsExpander Header="{Binding L[PerfPowerSaving]}"
+                                 Description="{Binding L[PerfPowerSavingDesc]}"
+                                 IsVisible="{Binding HasPowerSaving}"
+                                 IsExpanded="True">
+                <ui:SettingsExpanderItem Content="{Binding L[PerfLowBattThreshold]}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Slider Width="180" Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                    Value="{Binding LowBatteryThresholdPercent}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding LowBatteryThresholdPercent, StringFormat={}{0}%}" Width="44"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
+                <ui:SettingsExpanderItem Content="{Binding L[PerfPowerSavingMode]}">
+                    <ui:SettingsExpanderItem.Footer>
+                        <ComboBox ItemsSource="{Binding PowerSavingModes}"
+                                  SelectedItem="{Binding PowerSavingModeIndex}"
+                                  Width="120" />
+                    </ui:SettingsExpanderItem.Footer>
+                </ui:SettingsExpanderItem>
             </ui:SettingsExpander>
         </StackPanel>
     </ScrollViewer>

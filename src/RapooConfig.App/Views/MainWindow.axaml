@@ -20,9 +20,7 @@
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Margin="0,0,16,0">
                     <Ellipse Width="10" Height="10" VerticalAlignment="Center"
-                             Fill="#2CCB6B" IsVisible="{Binding IsConnected}" />
-                    <Ellipse Width="10" Height="10" VerticalAlignment="Center"
-                             Fill="#E85349" IsVisible="{Binding !IsConnected}" />
+                             Fill="{Binding StatusDotBrush}" />
                     <StackPanel Spacing="1">
                         <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" FontSize="15" />
                         <TextBlock Text="{Binding StatusBanner}" Classes="Caption" />
@@ -30,6 +28,11 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <!-- Preview Exit Pill -->
+                    <Button Content="{Binding L[ToolsExitPreview]}"
+                            Command="{Binding ExitPreviewModeCommand}"
+                            IsVisible="{Binding IsPreviewMode}" />
+
                     <!-- Battery Pill -->
                     <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
@@ -54,7 +57,7 @@
                             IsEnabled="{Binding !IsBusy}" />
                     <Button Content="{Binding L[ApplyToMouse]}" Classes="accent"
                             Command="{Binding ApplyToMouseCommand}"
-                            IsEnabled="{Binding IsConnected}" />
+                            IsEnabled="{Binding CanWriteLive}" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -71,7 +74,7 @@
                     <Button Content="{Binding L[Revert]}" Command="{Binding RevertChangesCommand}" />
                     <Button Content="{Binding L[ApplyToMouse]}" Classes="accent"
                             Command="{Binding ApplyToMouseCommand}"
-                            IsEnabled="{Binding IsConnected}" />
+                            IsEnabled="{Binding CanWriteLive}" />
                 </StackPanel>
             </ui:InfoBar.ActionButton>
         </ui:InfoBar>
@@ -86,11 +89,14 @@
                            SelectionChanged="OnNavSelectionChanged">
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="{Binding L[NavDashboard]}" Tag="0" IconSource="Home" IsSelected="True" />
-                <ui:NavigationViewItem Content="{Binding L[NavDpi]}" Tag="1" IconSource="Target" />
-                <ui:NavigationViewItem Content="{Binding L[NavButtons]}" Tag="2" IconSource="TouchPointer" />
-                <ui:NavigationViewItem Content="{Binding L[NavPerformance]}" Tag="3" IconSource="Setting" />
-                <ui:NavigationViewItem Content="{Binding L[NavMacros]}" Tag="4" IconSource="Play" />
-                <ui:NavigationViewItem Content="{Binding L[NavTools]}" Tag="5" IconSource="Repair" />
+                <ui:NavigationViewItem Content="{Binding L[NavDpi]}" Tag="1" IconSource="Target" IsVisible="{Binding IsMouse}" />
+                <ui:NavigationViewItem Content="{Binding L[NavButtons]}" Tag="2" IconSource="TouchPointer" IsVisible="{Binding IsMouse}" />
+                <ui:NavigationViewItem Content="{Binding L[NavPerformance]}" Tag="3" IconSource="Setting" IsVisible="{Binding IsMouse}" />
+                <ui:NavigationViewItem Content="{Binding L[NavMacros]}" Tag="4" IconSource="Play" IsVisible="{Binding IsMouse}" />
+                <ui:NavigationViewItem Content="{Binding L[NavLighting]}" Tag="5" IconSource="Highlight" IsVisible="{Binding HasRgb}" />
+                <ui:NavigationViewItem Content="{Binding L[NavOled]}" Tag="6" IconSource="Image" IsVisible="{Binding HasOled}" />
+                <ui:NavigationViewItem Content="{Binding L[NavKeyboard]}" Tag="7" IconSource="Keyboard" IsVisible="{Binding IsKeyboard}" />
+                <ui:NavigationViewItem Content="{Binding L[NavTools]}" Tag="8" IconSource="Repair" />
             </ui:NavigationView.MenuItems>
 
             <Panel x:Name="ContentHost">
@@ -99,6 +105,9 @@
                 <views:ButtonsPage IsVisible="False" />
                 <views:PerformancePage IsVisible="False" />
                 <views:MacrosPage IsVisible="False" />
+                <views:LightingPage IsVisible="False" />
+                <views:OledPage IsVisible="False" />
+                <views:KeyboardPage IsVisible="False" />
                 <views:ToolsPage IsVisible="False" />
             </Panel>
         </ui:NavigationView>

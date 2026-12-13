@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:m="using:RapooConfig.Protocol.Models"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="RapooConfig.App.Views.ToolsPage"
              x:DataType="vm:MainWindowViewModel">
@@ -8,6 +9,46 @@
     <ScrollViewer Padding="24">
         <StackPanel Spacing="18" MaxWidth="920">
             <TextBlock Classes="PageTitle" Text="{Binding L[ToolsTitle]}" />
+
+            <!-- Supported Legacy Devices Catalog & Offline Preview Mode -->
+            <Border Classes="Card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="SectionTitle" Text="{Binding L[ToolsCatalog]}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding CatalogCountSummary}" Classes="Caption" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Classes="Caption" Text="{Binding L[ToolsCatalogDesc]}" TextWrapping="Wrap" />
+
+                    <TextBox Text="{Binding CatalogSearchText}"
+                             Watermark="{Binding L[ToolsSearchPlaceholder]}" />
+
+                    <ListBox ItemsSource="{Binding FilteredCatalogDevices}"
+                             SelectedItem="{Binding SelectedCatalogDevice}"
+                             Height="180">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:DeviceProfileDescriptor">
+                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="4,2">
+                                    <TextBlock Text="{Binding ModelName}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Protocol}" Classes="Caption"
+                                               Margin="12,0" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Pid, StringFormat=0x{0:X4}}"
+                                               FontFamily="Monospace" FontSize="12" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Content="{Binding L[ToolsPreviewDevice]}" Classes="accent"
+                                Command="{Binding PreviewSelectedCatalogDeviceCommand}"
+                                IsEnabled="{Binding SelectedCatalogDevice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Content="{Binding L[ToolsExitPreview]}"
+                                Command="{Binding ExitPreviewModeCommand}"
+                                IsVisible="{Binding IsPreviewMode}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
             <!-- Wireless Pairing Wizard -->
             <Border Classes="Card">
@@ -21,7 +62,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <Button Content="{Binding L[ToolsPairStart]}" Classes="accent"
                                 Command="{Binding StartPairingCommand}"
-                                IsEnabled="{Binding IsConnected}" />
+                                IsEnabled="{Binding CanWriteLive}" />
                         <Button Content="{Binding L[ToolsPairCancel]}"
                                 Command="{Binding CancelPairingCommand}"
                                 IsVisible="{Binding IsPairing}" />
@@ -36,7 +77,7 @@
                         <TextBlock Classes="SectionTitle" Text="{Binding L[ToolsInspector]}" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="{Binding L[ToolsRefreshFlash]}"
                                 Command="{Binding ReadFlashSnapshotCommand}"
-                                IsEnabled="{Binding IsConnected}" />
+                                IsEnabled="{Binding CanWriteLive}" />
                     </Grid>
                     <TextBox Text="{Binding EnumeratedDevicesText}" IsReadOnly="True"
                              FontFamily="Monospace" FontSize="12" TextWrapping="Wrap" />

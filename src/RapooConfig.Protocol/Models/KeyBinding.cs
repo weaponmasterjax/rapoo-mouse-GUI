@@ -1,20 +1,26 @@
 namespace RapooConfig.Protocol.Models;
 
 /// <summary>
-/// Logical button IDs matching Rapoo VT9PRO layout JSON (key field) and flash slot table.
+/// Logical button IDs matching Rapoo layout JSON (key field) across all mouse families.
 /// </summary>
 public enum MouseButtonId
 {
     Left = 0,
     Right = 1,
     Middle = 2,
+    ForwardAlt = 3,
+    BackAlt = 4,
     DpiPlus = 5,
     DpiMinus = 6,
     Forward = 7,
     Back = 8,
+    Extra1 = 9,
+    Extra2 = 10,
     ScrollUp = 11,
     ScrollDown = 12,
-    Diy = 13
+    Diy = 13,
+    ScrollRight = 142,
+    ScrollLeft = 143,
 }
 
 public enum KeyFunctionType
@@ -32,6 +38,8 @@ public enum KeyFunctionType
     DpiCycle = 36,
     ScrollUp = 37,
     ScrollDown = 38,
+    ScrollRight = 142,
+    ScrollLeft = 143,
     DpiPlus = 39,
     DpiMinus = 40,
     MacroSwitch = 41,
@@ -91,7 +99,7 @@ public sealed class KeyBinding
     public string MacroName { get; set; } = string.Empty;
 
     /// <summary>
-    /// Raw 4-byte flash record preserved if an unrecognized code is read.
+    /// Raw flash bytes preserved if an unrecognized code is read.
     /// </summary>
     public byte[]? RawBytes { get; set; }
 

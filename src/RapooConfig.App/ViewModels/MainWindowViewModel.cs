@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,15 +19,26 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly IHidTransport _transport;
     private readonly ProfileRepository _repository;
     private readonly DispatcherTimer _pollTimer;
+    private readonly IReadOnlyList<DeviceProfileDescriptor> _allCatalogDevices;
+    private readonly List<KeyboardKeyViewModel> _allKeyboardKeys = [];
     private RapooDeviceClient? _client;
     private CancellationTokenSource? _pairingCts;
     private bool _suppressDirty;
+    private bool _suppressLightingHexSync;
     private MouseConfiguration _committedConfig = new();
+    private List<RgbColor> _zoneColors =
+    [
+        new RgbColor(0, 170, 255),
+        new RgbColor(255, 64, 128),
+        new RgbColor(64, 255, 160)
+    ];
 
     public LocalizationService L { get; }
 
-    // Connection & Telemetry
+    // Connection & Capabilities
+    [ObservableProperty] private DeviceProfileDescriptor _currentDevice = DeviceCatalog.KnownDevices[0x1205];
     [ObservableProperty] private bool _isConnected;
+    [ObservableProperty] private bool _isPreviewMode;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _hasUnsavedChanges;
     [ObservableProperty] private string _deviceName = "Rapoo VT9PRO";
@@ -41,17 +53,36 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _statusBanner = string.Empty;
     [ObservableProperty] private bool _leftClickGuardTriggered;
 
+    public bool IsMouse => CurrentDevice.DeviceKind == DeviceKind.Mouse;
+    public bool IsKeyboard => CurrentDevice.DeviceKind == DeviceKind.Keyboard;
+    public bool HasRgb => CurrentDevice.HasRgb;
+    public bool HasOled => CurrentDevice.HasOled;
+    public bool HasSensorTuning => CurrentDevice.HasSensorTuning;
+    public bool HasPowerSaving => CurrentDevice.HasPowerSaving;
+    public bool CanWriteLive => IsConnected && !IsPreviewMode && !IsBusy;
+    public IBrush StatusDotBrush => IsConnected
+        ? Brushes.LimeGreen
+        : (IsPreviewMode ? Brushes.Orange : Brushes.IndianRed);
+    public int DpiMin => Math.Max(10, CurrentDevice.DpiMin);
+    public int DpiMax => Math.Max(DpiMin, CurrentDevice.DpiMax);
+    public int DpiStep => Math.Max(10, CurrentDevice.DpiStep);
+    public string DpiRangeSummary => IsMouse
+        ? (CurrentDevice.DpiSecondaryMin.HasValue
+            ? $"7 stages · {DpiMin}–{DpiMax} DPI (step {DpiStep} / {CurrentDevice.DpiSecondaryStep} above {CurrentDevice.DpiSecondaryMin})"
+            : $"7 stages · {DpiMin}–{DpiMax} DPI (step {DpiStep})")
+        : string.Empty;
+
     // Navigation & Diagram View
     [ObservableProperty] private int _selectedNavIndex;
     [ObservableProperty] private bool _isBottomView;
 
     // DPI State
     public ObservableCollection<DpiStageViewModel> DpiStages { get; } = [];
+    public ObservableCollection<int> DpiPresets { get; } = [400, 800, 1200, 1600, 2400, 3200, 6400];
     [ObservableProperty] private int _activeDpiIndex = 3;
     [ObservableProperty] private bool _independentDpiXY;
-    public int[] DpiPresets { get; } = [400, 800, 1200, 1600, 2400, 3200, 6400];
 
-    // Performance & Sensor State
+    // Performance, Sensor & Power Saving State
     public ObservableCollection<int> AvailablePollingRates { get; } = [125, 250, 500, 1000, 2000, 4000, 8000];
     [ObservableProperty] private int _pollingRateHz = 1000;
     [ObservableProperty] private bool _support8K;
@@ -64,13 +95,50 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private int _keyDownDebounceMs = 4;
     [ObservableProperty] private int _keyUpDebounceMs = 4;
     [ObservableProperty] private int _sleepTimeMinutes = 10;
+    [ObservableProperty] private int _lowBatteryThresholdPercent = 20;
+    [ObservableProperty] private int _powerSavingModeIndex = 1;
     public int[] DebounceOptions { get; } = RapooPackets.DebounceOptionsMs;
+    public int[] PowerSavingModes { get; } = [0, 1, 2, 3];
 
     public string LodLabel => $"{(10 + LodLevel) / 10.0:F1} mm";
     public string SensorAngleLabel => $"{SensorAngle:+#;-#;0}°";
-    public string ActiveDpiDisplay => ActiveDpiIndex >= 0 && ActiveDpiIndex < DpiStages.Count
-        ? $"{DpiStages[ActiveDpiIndex].X} DPI"
-        : "—";
+    public string ActiveDpiDisplay => IsKeyboard
+        ? $"{CurrentDevice.KeyboardKeyCount} Keys"
+        : (ActiveDpiIndex >= 0 && ActiveDpiIndex < DpiStages.Count
+            ? $"{DpiStages[ActiveDpiIndex].X} DPI"
+            : "—");
+
+    // RGB Lighting State
+    public ObservableCollection<string> LightModeNames { get; } = [];
+    public ObservableCollection<int> AvailableZones { get; } = [1];
+    public string[] LightPresetHexColors { get; } = ["#00AAFF", "#FF2E63", "#08D9D6", "#A8FF3E", "#FFB800", "#B565FF", "#FFFFFF"];
+    [ObservableProperty] private int _lightModeIndex;
+    [ObservableProperty] private int _lightSpeed = 2;
+    [ObservableProperty] private int _lightBrightness = 8;
+    [ObservableProperty] private int _selectedZoneIndex;
+    [ObservableProperty] private int _zoneColorR = 0;
+    [ObservableProperty] private int _zoneColorG = 170;
+    [ObservableProperty] private int _zoneColorB = 255;
+    [ObservableProperty] private string _zoneColorHex = "#00AAFF";
+    public IBrush ZoneColorBrush => new SolidColorBrush(Color.FromRgb((byte)ZoneColorR, (byte)ZoneColorG, (byte)ZoneColorB));
+
+    // OLED Display State
+    public ObservableCollection<OledModeOption> OledModes { get; } = [];
+    public int[] OledFontScales { get; } = [1, 2];
+    [ObservableProperty] private OledModeOption? _selectedOledMode;
+    [ObservableProperty] private int _oledWidth = 64;
+    [ObservableProperty] private int _oledHeight = 48;
+    [ObservableProperty] private byte[] _oledPixels = new byte[64 * 48];
+    [ObservableProperty] private int _oledPixelVersion;
+    [ObservableProperty] private string _oledTextInput = "RAPOO";
+    [ObservableProperty] private int _oledFontScale = 1;
+
+    // Keyboard State
+    public ObservableCollection<KeyboardKeyViewModel> FilteredKeyboardKeys { get; } = [];
+    [ObservableProperty] private bool _keyboardWinKeyLocked;
+    [ObservableProperty] private string _keyboardSearchText = string.Empty;
+    [ObservableProperty] private KeyboardKeyViewModel? _selectedKeyboardKey;
+    [ObservableProperty] private HidKeyEntry? _selectedKeyboardTargetHidKey;
 
     // Buttons State
     public ObservableCollection<ButtonSlotViewModel> ButtonSlots { get; } = [];
@@ -123,7 +191,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     public IReadOnlyList<MacroMouseButton> MacroMouseButtons { get; } =
         [MacroMouseButton.Left, MacroMouseButton.Right, MacroMouseButton.Middle, MacroMouseButton.Forward, MacroMouseButton.Back];
 
-    // Pairing & Diagnostics
+    // Catalog, Pairing & Diagnostics
+    public ObservableCollection<DeviceProfileDescriptor> FilteredCatalogDevices { get; } = [];
+    [ObservableProperty] private string _catalogSearchText = string.Empty;
+    [ObservableProperty] private DeviceProfileDescriptor? _selectedCatalogDevice;
+    public string CatalogCountSummary => $"{_allCatalogDevices.Count} PIDs";
+
     [ObservableProperty] private bool _isPairing;
     [ObservableProperty] private double _pairingProgressValue;
     [ObservableProperty] private string _pairingStatusText = string.Empty;
@@ -143,13 +216,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public string TrayTooltip => IsConnected
         ? $"{DeviceName} — {(BatteryPercent >= 0 ? $"{BatteryPercent}%" : "Wired")}"
-        : L["Disconnected"];
+        : (IsPreviewMode ? $"{DeviceName} (Preview)" : L["Disconnected"]);
 
     public MainWindowViewModel()
     {
         _transport = HidTransportFactory.CreateDefault();
         _repository = new ProfileRepository();
         L = new LocalizationService();
+        _allCatalogDevices = DeviceCatalog.GetAll();
 
         var prefs = _repository.LoadPreferences();
         _selectedLanguage = prefs.Language;
@@ -160,10 +234,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         _insertHidKey = HidKeyTable.AllKeys[0];
         _selectedHidKey = HidKeyTable.AllKeys[0];
+        _selectedKeyboardTargetHidKey = HidKeyTable.AllKeys[0];
 
+        PopulateCatalogFilter();
         PopulateFunctionCatalog();
         LoadLocalData();
-        LoadConfigurationIntoEditor(new MouseConfiguration(), markDirty: false);
+        ApplyDescriptorToCapabilities(CurrentDevice);
+        LoadConfigurationIntoEditor(BuildDefaultConfigurationForDescriptor(CurrentDevice), markDirty: false);
 
         _pollTimer = new DispatcherTimer
         {
@@ -177,6 +254,156 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         await RefreshDeviceAsync();
         _pollTimer.Start();
     }
+
+    private void PopulateCatalogFilter()
+    {
+        var query = CatalogSearchText.Trim();
+        FilteredCatalogDevices.Clear();
+        foreach (var d in _allCatalogDevices)
+        {
+            if (string.IsNullOrEmpty(query) ||
+                d.ModelName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                d.ClassName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                d.Protocol.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                $"{d.Pid:X4}".Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredCatalogDevices.Add(d);
+            }
+        }
+        SelectedCatalogDevice = FilteredCatalogDevices.FirstOrDefault(d => d.Pid == CurrentDevice.Pid)
+            ?? FilteredCatalogDevices.FirstOrDefault();
+    }
+
+    partial void OnCatalogSearchTextChanged(string value) => PopulateCatalogFilter();
+
+    private void ApplyDescriptorToCapabilities(DeviceProfileDescriptor profile)
+    {
+        CurrentDevice = profile;
+        DeviceName = profile.ModelName;
+        IsWireless = profile.IsWireless;
+        Supports8K = profile.Supports8K;
+
+        AvailablePollingRates.Clear();
+        foreach (var r in profile.SupportedPollingRates)
+            AvailablePollingRates.Add(r);
+
+        DpiPresets.Clear();
+        if (profile.DeviceKind == DeviceKind.Mouse)
+        {
+            int[] basePresets = [400, 800, 1200, 1600, 2400, 3200, 6400, 12800, 26000];
+            foreach (int p in basePresets.Where(v => v >= profile.DpiMin && v <= profile.DpiMax).Take(7))
+                DpiPresets.Add(p);
+        }
+
+        LightModeNames.Clear();
+        foreach (var m in profile.RgbModeNames)
+            LightModeNames.Add(m);
+
+        AvailableZones.Clear();
+        for (int i = 1; i <= Math.Max(1, profile.RgbZoneCount); i++)
+            AvailableZones.Add(i);
+
+        OledModes.Clear();
+        foreach (var om in profile.OledModes)
+            OledModes.Add(om);
+
+        OledWidth = profile.HasOled ? profile.OledWidth : 64;
+        OledHeight = profile.HasOled ? profile.OledHeight : 48;
+
+        OnPropertyChanged(nameof(IsMouse));
+        OnPropertyChanged(nameof(IsKeyboard));
+        OnPropertyChanged(nameof(HasRgb));
+        OnPropertyChanged(nameof(HasOled));
+        OnPropertyChanged(nameof(HasSensorTuning));
+        OnPropertyChanged(nameof(HasPowerSaving));
+        OnPropertyChanged(nameof(CanWriteLive));
+        OnPropertyChanged(nameof(DpiMin));
+        OnPropertyChanged(nameof(DpiMax));
+        OnPropertyChanged(nameof(DpiStep));
+        OnPropertyChanged(nameof(DpiRangeSummary));
+        OnPropertyChanged(nameof(ActiveDpiDisplay));
+    }
+
+    private static MouseConfiguration BuildDefaultConfigurationForDescriptor(DeviceProfileDescriptor profile)
+    {
+        var cfg = new MouseConfiguration
+        {
+            PollingRateHz = profile.SupportedPollingRates.Contains(1000) ? 1000 : profile.SupportedPollingRates.FirstOrDefault(1000),
+            LodLevel = 1,
+            ActiveDpiIndex = 3
+        };
+
+        int[] defaults = [400, 800, 1200, 1600, 2400, 3200, Math.Min(profile.DpiMax, 6400)];
+        for (int i = 0; i < cfg.DpiStages.Count; i++)
+        {
+            int clamped = profile.DeviceKind == DeviceKind.Mouse
+                ? Math.Clamp(defaults[i], profile.DpiMin, profile.DpiMax)
+                : 800;
+            cfg.DpiStages[i].X = clamped;
+            cfg.DpiStages[i].Y = clamped;
+        }
+
+        if (profile.SupportedButtons.Count > 0)
+        {
+            cfg.KeyBindings = profile.SupportedButtons
+                .Select(btn => new KeyBinding
+                {
+                    ButtonId = btn,
+                    Function = btn switch
+                    {
+                        MouseButtonId.Left => KeyFunctionType.LeftClick,
+                        MouseButtonId.Right => KeyFunctionType.RightClick,
+                        MouseButtonId.Middle => KeyFunctionType.MiddleClick,
+                        MouseButtonId.DpiPlus => KeyFunctionType.DpiPlus,
+                        MouseButtonId.DpiMinus => KeyFunctionType.DpiMinus,
+                        MouseButtonId.Forward or MouseButtonId.ForwardAlt => KeyFunctionType.Forward,
+                        MouseButtonId.Back or MouseButtonId.BackAlt => KeyFunctionType.Back,
+                        MouseButtonId.ScrollUp => KeyFunctionType.ScrollUp,
+                        MouseButtonId.ScrollDown => KeyFunctionType.ScrollDown,
+                        MouseButtonId.Diy => KeyFunctionType.DpiCycle,
+                        _ => KeyFunctionType.Disabled
+                    }
+                })
+                .ToList();
+        }
+        else if (profile.DeviceKind == DeviceKind.Keyboard)
+        {
+            cfg.KeyBindings = [];
+            cfg.Keyboard = new KeyboardConfiguration
+            {
+                Keys = V700KeyboardDriver.CreateDefaultKeys(profile.KeyboardKeyCount > 0 ? profile.KeyboardKeyCount : 104)
+            };
+        }
+
+        if (profile.HasRgb)
+            cfg.Lighting = new LightingConfiguration();
+        if (profile.HasPowerSaving)
+            cfg.PowerSaving = new PowerSavingConfiguration();
+        if (profile.HasOled)
+        {
+            byte modeId = profile.OledModes.LastOrDefault()?.ModeId ?? 8;
+            cfg.Oled = new OledConfiguration(profile.OledWidth, profile.OledHeight, modeId)
+            {
+                Pixels = OledCodec.RenderText("RAPOO", profile.OledWidth, profile.OledHeight, 1)
+            };
+        }
+
+        return cfg;
+    }
+
+    partial void OnIsConnectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanWriteLive));
+        OnPropertyChanged(nameof(StatusDotBrush));
+    }
+
+    partial void OnIsPreviewModeChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanWriteLive));
+        OnPropertyChanged(nameof(StatusDotBrush));
+    }
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(CanWriteLive));
 
     private void PopulateFunctionCatalog()
     {
@@ -263,14 +490,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     public async Task RefreshDeviceAsync()
     {
         if (IsBusy) return;
+        IsPreviewMode = false;
         IsBusy = true;
         try
         {
             var devices = await Task.Run(() => _transport.EnumerateDevices());
             EnumeratedDevicesText = devices.Count == 0
-                ? "No VID 0x24AE (Report 0xBA) HID interfaces found."
+                ? "No VID 0x24AE Rapoo HID interfaces found."
                 : string.Join("\n", devices.Select(d =>
-                    $"{d.DevicePath} | VID={d.Vid:X4} PID={d.Pid:X4} | {d.ProductName} | iface={d.InterfaceNumber} | rw={d.CanOpenReadWrite} {d.AccessError}"));
+                    $"{d.DevicePath} | VID={d.Vid:X4} PID={d.Pid:X4} | {d.ProductName} | proto={d.MatchedProtocol} | iface={d.InterfaceNumber} | rw={d.CanOpenReadWrite} {d.AccessError}"));
 
             var target = devices.FirstOrDefault(d => d.CanOpenReadWrite) ?? devices.FirstOrDefault();
             if (target is null)
@@ -296,16 +524,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             var profile = _client.Profile;
             IsConnected = true;
-            DeviceName = profile.ModelName;
-            IsWireless = profile.IsWireless;
-            Supports8K = profile.Supports8K;
+            ApplyDescriptorToCapabilities(profile);
             ConnectionLabel = profile.IsWireless ? L["Wireless"] : L["Wired"];
             DevicePath = target.DevicePath;
             VidPidLabel = $"{target.Vid:X4}:{target.Pid:X4}";
-
-            AvailablePollingRates.Clear();
-            foreach (var r in profile.SupportedPollingRates)
-                AvailablePollingRates.Add(r);
 
             var tel = await _client.ReadTelemetryAsync();
             BatteryPercent = tel.BatteryPercent;
@@ -315,7 +537,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             var cfg = await _client.ReadConfigurationAsync();
             _committedConfig = cfg.Clone();
             LoadConfigurationIntoEditor(cfg, markDirty: false);
-            StatusBanner = $"{DeviceName} · {ConnectionLabel} · FW v{MouseFwVersion}";
+            StatusBanner = $"{DeviceName} · {ConnectionLabel} · {profile.Protocol} · FW v{MouseFwVersion}";
             OnPropertyChanged(nameof(TrayTooltip));
         }
         catch (Exception ex)
@@ -326,6 +548,33 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             IsBusy = false;
         }
+    }
+
+    [RelayCommand]
+    public void PreviewSelectedCatalogDevice()
+    {
+        if (SelectedCatalogDevice is null) return;
+        IsPreviewMode = true;
+        ApplyDescriptorToCapabilities(SelectedCatalogDevice);
+        ConnectionLabel = L["PreviewModeBadge"];
+        VidPidLabel = $"{SelectedCatalogDevice.Vid:X4}:{SelectedCatalogDevice.Pid:X4}";
+        DevicePath = $"preview://{SelectedCatalogDevice.ClassName}";
+        BatteryPercent = SelectedCatalogDevice.IsWireless ? 100 : -1;
+        MouseFwVersion = 100;
+        DongleFwVersion = -1;
+
+        var previewCfg = BuildDefaultConfigurationForDescriptor(SelectedCatalogDevice);
+        _committedConfig = previewCfg.Clone();
+        LoadConfigurationIntoEditor(previewCfg, markDirty: false);
+        StatusBanner = $"{L["PreviewModeBadge"]} · {SelectedCatalogDevice.ModelName} ({SelectedCatalogDevice.Protocol})";
+        OnPropertyChanged(nameof(TrayTooltip));
+    }
+
+    [RelayCommand]
+    public async Task ExitPreviewModeAsync()
+    {
+        IsPreviewMode = false;
+        await RefreshDeviceAsync();
     }
 
     private void DisconnectClient()
@@ -344,6 +593,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private async Task PollTelemetryTickAsync()
     {
+        if (IsPreviewMode) return;
         if (_client is null || IsBusy || IsPairing)
         {
             if (_client is null && !IsBusy)
@@ -373,12 +623,20 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             DpiStages.Clear();
             foreach (var stage in cfg.DpiStages)
             {
-                DpiStages.Add(new DpiStageViewModel(stage, stage.Index == cfg.ActiveDpiIndex, cfg.IndependentDpiXY, () =>
-                {
-                    if (!_suppressDirty)
-                        MarkDirty();
-                    OnPropertyChanged(nameof(ActiveDpiDisplay));
-                }));
+                DpiStages.Add(new DpiStageViewModel(
+                    stage,
+                    stage.Index == cfg.ActiveDpiIndex,
+                    cfg.IndependentDpiXY,
+                    DpiMin,
+                    DpiMax,
+                    DpiStep,
+                    CurrentDevice.OptionalDpiValues,
+                    () =>
+                    {
+                        if (!_suppressDirty)
+                            MarkDirty();
+                        OnPropertyChanged(nameof(ActiveDpiDisplay));
+                    }));
             }
 
             ActiveDpiIndex = cfg.ActiveDpiIndex;
@@ -397,6 +655,60 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             KeyUpDebounceMs = cfg.KeyUpDebounceMs;
             SleepTimeMinutes = cfg.SleepTimeMinutes;
 
+            if (cfg.PowerSaving is { } ps)
+            {
+                LowBatteryThresholdPercent = ps.LowBatteryThresholdPercent;
+                PowerSavingModeIndex = ps.Mode;
+            }
+            else
+            {
+                LowBatteryThresholdPercent = 20;
+                PowerSavingModeIndex = 1;
+            }
+
+            // Lighting
+            var light = cfg.Keyboard?.Backlight ?? cfg.Lighting ?? new LightingConfiguration();
+            LightModeIndex = Math.Clamp(light.Mode, 0, Math.Max(0, LightModeNames.Count - 1));
+            LightSpeed = Math.Clamp(light.Speed, 0, 4);
+            LightBrightness = Math.Clamp(light.Brightness, 1, 10);
+            _zoneColors = light.ZoneColors.Count > 0
+                ? [.. light.ZoneColors]
+                : [new RgbColor(0, 170, 255)];
+            while (_zoneColors.Count < Math.Max(1, CurrentDevice.RgbZoneCount))
+                _zoneColors.Add(new RgbColor(0, 170, 255));
+            SelectedZoneIndex = 0;
+            LoadActiveZoneColorToSliders();
+
+            // OLED
+            if (cfg.Oled is { } ol)
+            {
+                OledWidth = ol.Width > 0 ? ol.Width : (CurrentDevice.OledWidth > 0 ? CurrentDevice.OledWidth : 64);
+                OledHeight = ol.Height > 0 ? ol.Height : (CurrentDevice.OledHeight > 0 ? CurrentDevice.OledHeight : 48);
+                OledPixels = ol.Pixels.Length == OledWidth * OledHeight
+                    ? (byte[])ol.Pixels.Clone()
+                    : OledCodec.RenderText("RAPOO", OledWidth, OledHeight, 1);
+                SelectedOledMode = OledModes.FirstOrDefault(m => m.ModeId == ol.Mode) ?? OledModes.FirstOrDefault();
+            }
+            else if (HasOled)
+            {
+                OledWidth = CurrentDevice.OledWidth > 0 ? CurrentDevice.OledWidth : 64;
+                OledHeight = CurrentDevice.OledHeight > 0 ? CurrentDevice.OledHeight : 48;
+                OledPixels = OledCodec.RenderText("RAPOO", OledWidth, OledHeight, 1);
+                SelectedOledMode = OledModes.FirstOrDefault();
+            }
+            OledPixelVersion++;
+
+            // Keyboard
+            _allKeyboardKeys.Clear();
+            if (cfg.Keyboard is { } kbd)
+            {
+                KeyboardWinKeyLocked = kbd.WinKeyLocked;
+                foreach (var k in kbd.Keys)
+                    _allKeyboardKeys.Add(new KeyboardKeyViewModel(k.Clone()));
+            }
+            FilterKeyboardKeys();
+
+            // Mouse Buttons
             var prevBtn = SelectedButton?.ButtonId ?? MouseButtonId.Left;
             ButtonSlots.Clear();
             foreach (var kb in cfg.KeyBindings)
@@ -414,24 +726,63 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public MouseConfiguration BuildConfigurationFromEditor() => new()
+    public MouseConfiguration BuildConfigurationFromEditor()
     {
-        DpiStages = DpiStages.Select(s => s.ToModel()).ToList(),
-        ActiveDpiIndex = ActiveDpiIndex,
-        IndependentDpiXY = IndependentDpiXY,
-        PollingRateHz = PollingRateHz,
-        Support8K = Support8K,
-        LodLevel = LodLevel,
-        MotionSync = MotionSync,
-        AngleSnapping = AngleSnapping,
-        RippleControl = RippleControl,
-        SensorAngle = SensorAngle,
-        GlassMode = GlassMode,
-        KeyDownDebounceMs = KeyDownDebounceMs,
-        KeyUpDebounceMs = KeyUpDebounceMs,
-        SleepTimeMinutes = SleepTimeMinutes,
-        KeyBindings = ButtonSlots.Select(b => b.Binding.Clone()).ToList()
-    };
+        var light = BuildLightingFromEditor();
+        var cfg = new MouseConfiguration
+        {
+            DpiStages = DpiStages.Select(s => s.ToModel()).ToList(),
+            ActiveDpiIndex = ActiveDpiIndex,
+            IndependentDpiXY = IndependentDpiXY,
+            PollingRateHz = PollingRateHz,
+            Support8K = Support8K,
+            LodLevel = LodLevel,
+            MotionSync = MotionSync,
+            AngleSnapping = AngleSnapping,
+            RippleControl = RippleControl,
+            SensorAngle = SensorAngle,
+            GlassMode = GlassMode,
+            KeyDownDebounceMs = KeyDownDebounceMs,
+            KeyUpDebounceMs = KeyUpDebounceMs,
+            SleepTimeMinutes = SleepTimeMinutes,
+            KeyBindings = ButtonSlots.Select(b => b.Binding.Clone()).ToList(),
+            Lighting = HasRgb ? light : null,
+            PowerSaving = HasPowerSaving
+                ? new PowerSavingConfiguration
+                {
+                    LowBatteryThresholdPercent = (byte)Math.Clamp(LowBatteryThresholdPercent, 5, 100),
+                    Mode = (byte)Math.Clamp(PowerSavingModeIndex, 0, 3)
+                }
+                : null,
+            Oled = HasOled
+                ? new OledConfiguration(OledWidth, OledHeight, SelectedOledMode?.ModeId ?? 8)
+                {
+                    Pixels = (byte[])OledPixels.Clone()
+                }
+                : null,
+            Keyboard = IsKeyboard
+                ? new KeyboardConfiguration
+                {
+                    Backlight = light,
+                    WinKeyLocked = KeyboardWinKeyLocked,
+                    Keys = _allKeyboardKeys.Select(k => k.ToModel()).ToList()
+                }
+                : null
+        };
+        return cfg;
+    }
+
+    private LightingConfiguration BuildLightingFromEditor()
+    {
+        SaveSlidersToActiveZoneColor();
+        return new LightingConfiguration
+        {
+            Mode = Math.Max(0, LightModeIndex),
+            Speed = Math.Clamp(LightSpeed, 0, 4),
+            Brightness = Math.Clamp(LightBrightness, 1, 10),
+            ZoneColors = [.. _zoneColors]
+        };
+    }
 
     private void MarkDirty()
     {
@@ -471,6 +822,218 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     partial void OnKeyDownDebounceMsChanged(int value) => MarkDirty();
     partial void OnKeyUpDebounceMsChanged(int value) => MarkDirty();
     partial void OnSleepTimeMinutesChanged(int value) => MarkDirty();
+    partial void OnLowBatteryThresholdPercentChanged(int value) => MarkDirty();
+    partial void OnPowerSavingModeIndexChanged(int value) => MarkDirty();
+
+    // --- RGB Lighting handlers ---
+    partial void OnLightModeIndexChanged(int value) => MarkDirty();
+    partial void OnLightSpeedChanged(int value) => MarkDirty();
+    partial void OnLightBrightnessChanged(int value) => MarkDirty();
+
+    partial void OnSelectedZoneIndexChanged(int value) => LoadActiveZoneColorToSliders();
+
+    partial void OnZoneColorRChanged(int value) => SyncZoneColorFromRgbSliders();
+    partial void OnZoneColorGChanged(int value) => SyncZoneColorFromRgbSliders();
+    partial void OnZoneColorBChanged(int value) => SyncZoneColorFromRgbSliders();
+
+    partial void OnZoneColorHexChanged(string value)
+    {
+        if (_suppressLightingHexSync) return;
+        if (RgbColor.TryParseHex(value, out var color))
+        {
+            _suppressLightingHexSync = true;
+            ZoneColorR = color.R;
+            ZoneColorG = color.G;
+            ZoneColorB = color.B;
+            _suppressLightingHexSync = false;
+            SaveSlidersToActiveZoneColor();
+            OnPropertyChanged(nameof(ZoneColorBrush));
+            MarkDirty();
+        }
+    }
+
+    private void LoadActiveZoneColorToSliders()
+    {
+        int idx = Math.Clamp(SelectedZoneIndex, 0, Math.Max(0, _zoneColors.Count - 1));
+        var c = idx < _zoneColors.Count ? _zoneColors[idx] : new RgbColor(0, 170, 255);
+        _suppressLightingHexSync = true;
+        ZoneColorR = c.R;
+        ZoneColorG = c.G;
+        ZoneColorB = c.B;
+        ZoneColorHex = c.ToHex();
+        _suppressLightingHexSync = false;
+        OnPropertyChanged(nameof(ZoneColorBrush));
+    }
+
+    private void SyncZoneColorFromRgbSliders()
+    {
+        if (_suppressLightingHexSync) return;
+        _suppressLightingHexSync = true;
+        var c = new RgbColor((byte)Math.Clamp(ZoneColorR, 0, 255), (byte)Math.Clamp(ZoneColorG, 0, 255), (byte)Math.Clamp(ZoneColorB, 0, 255));
+        ZoneColorHex = c.ToHex();
+        _suppressLightingHexSync = false;
+        SaveSlidersToActiveZoneColor();
+        OnPropertyChanged(nameof(ZoneColorBrush));
+        MarkDirty();
+    }
+
+    private void SaveSlidersToActiveZoneColor()
+    {
+        int idx = Math.Clamp(SelectedZoneIndex, 0, Math.Max(0, _zoneColors.Count - 1));
+        if (idx < _zoneColors.Count)
+            _zoneColors[idx] = new RgbColor((byte)Math.Clamp(ZoneColorR, 0, 255), (byte)Math.Clamp(ZoneColorG, 0, 255), (byte)Math.Clamp(ZoneColorB, 0, 255));
+    }
+
+    [RelayCommand]
+    public void SelectLightPresetColor(string hex)
+    {
+        if (RgbColor.TryParseHex(hex, out var c))
+        {
+            _suppressLightingHexSync = true;
+            ZoneColorR = c.R;
+            ZoneColorG = c.G;
+            ZoneColorB = c.B;
+            ZoneColorHex = c.ToHex();
+            _suppressLightingHexSync = false;
+            SaveSlidersToActiveZoneColor();
+            OnPropertyChanged(nameof(ZoneColorBrush));
+            MarkDirty();
+        }
+    }
+
+    [RelayCommand]
+    public async Task ApplyLightingAsync()
+    {
+        if (!CanWriteLive || _client is null) return;
+        IsBusy = true;
+        try
+        {
+            bool ok = await _client.WriteLightingAsync(BuildLightingFromEditor());
+            StatusBanner = ok
+                ? (L.IsChinese ? "RGB 灯效已写入设备！" : "RGB lighting applied to device!")
+                : (L.IsChinese ? "RGB 灯效写入失败。" : "Failed to apply RGB lighting.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    // --- OLED Screen Commands ---
+    partial void OnSelectedOledModeChanged(OledModeOption? value) => MarkDirty();
+
+    public void SetOledPixel(int x, int y, bool on)
+    {
+        if ((uint)x >= (uint)OledWidth || (uint)y >= (uint)OledHeight) return;
+        int idx = y * OledWidth + x;
+        if (idx >= OledPixels.Length) return;
+        byte target = on ? (byte)1 : (byte)0;
+        if (OledPixels[idx] == target) return;
+        OledPixels[idx] = target;
+        OledPixelVersion++;
+        MarkDirty();
+    }
+
+    [RelayCommand]
+    public void RenderTextToOled()
+    {
+        OledPixels = OledCodec.RenderText(OledTextInput, OledWidth, OledHeight, OledFontScale);
+        OledPixelVersion++;
+        MarkDirty();
+    }
+
+    [RelayCommand]
+    public void ClearOled()
+    {
+        OledPixels = new byte[OledWidth * OledHeight];
+        OledPixelVersion++;
+        MarkDirty();
+    }
+
+    [RelayCommand]
+    public void InvertOled()
+    {
+        var inverted = new byte[OledPixels.Length];
+        for (int i = 0; i < OledPixels.Length; i++)
+            inverted[i] = OledPixels[i] == 0 ? (byte)1 : (byte)0;
+        OledPixels = inverted;
+        OledPixelVersion++;
+        MarkDirty();
+    }
+
+    [RelayCommand]
+    public async Task UploadOledAsync()
+    {
+        if (!CanWriteLive || _client is null) return;
+        IsBusy = true;
+        try
+        {
+            var cfg = new OledConfiguration(OledWidth, OledHeight, SelectedOledMode?.ModeId ?? 8)
+            {
+                Pixels = (byte[])OledPixels.Clone()
+            };
+            bool ok = await _client.WriteOledAsync(cfg);
+            StatusBanner = ok
+                ? (L.IsChinese ? "OLED 图像与模式已上传！" : "OLED screen uploaded!")
+                : (L.IsChinese ? "OLED 上传失败。" : "Failed to upload OLED screen.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    // --- Keyboard Handlers ---
+    partial void OnKeyboardWinKeyLockedChanged(bool value) => MarkDirty();
+    partial void OnKeyboardSearchTextChanged(string value) => FilterKeyboardKeys();
+
+    partial void OnSelectedKeyboardKeyChanged(KeyboardKeyViewModel? value)
+    {
+        if (value is null) return;
+        SelectedKeyboardTargetHidKey = HidKeys.FirstOrDefault(k => k.UsageCode == value.Binding.HidKeyCode) ?? HidKeys[0];
+    }
+
+    private void FilterKeyboardKeys()
+    {
+        var q = KeyboardSearchText.Trim();
+        FilteredKeyboardKeys.Clear();
+        foreach (var k in _allKeyboardKeys)
+        {
+            if (string.IsNullOrEmpty(q) || k.Label.Contains(q, StringComparison.OrdinalIgnoreCase) || k.Summary.Contains(q, StringComparison.OrdinalIgnoreCase))
+                FilteredKeyboardKeys.Add(k);
+        }
+        SelectedKeyboardKey = FilteredKeyboardKeys.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    public async Task ApplyKeyboardKeyAsync()
+    {
+        if (SelectedKeyboardKey is null || SelectedKeyboardTargetHidKey is null) return;
+        SelectedKeyboardKey.Binding = new KeyBinding
+        {
+            ButtonId = MouseButtonId.Left,
+            Function = KeyFunctionType.KeyboardKey,
+            HidKeyCode = SelectedKeyboardTargetHidKey.UsageCode
+        };
+        SelectedKeyboardKey.NotifyUpdated();
+        MarkDirty();
+
+        if (CanWriteLive && _client is not null)
+        {
+            IsBusy = true;
+            try
+            {
+                bool ok = await _client.WriteKeyboardKeyAsync(SelectedKeyboardKey.ToModel());
+                StatusBanner = ok
+                    ? (L.IsChinese ? $"按键 {SelectedKeyboardKey.Label} 已写入！" : $"Key {SelectedKeyboardKey.Label} written!")
+                    : (L.IsChinese ? "按键写入失败。" : "Failed to write key.");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+    }
 
     [RelayCommand]
     public void SetActiveDpiStage(int index)
@@ -484,18 +1047,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (ActiveDpiIndex >= 0 && ActiveDpiIndex < DpiStages.Count)
         {
-            DpiStages[ActiveDpiIndex].X = dpi;
+            int clamped = Math.Clamp(dpi, DpiMin, DpiMax);
+            DpiStages[ActiveDpiIndex].X = clamped;
             if (!IndependentDpiXY)
-                DpiStages[ActiveDpiIndex].Y = dpi;
+                DpiStages[ActiveDpiIndex].Y = clamped;
         }
     }
 
     [RelayCommand]
     public async Task ApplyToMouseAsync()
     {
-        if (_client is null || IsBusy) return;
+        if (!CanWriteLive || _client is null) return;
         var cfg = BuildConfigurationFromEditor();
-        if (!KeyCodecs.HasAtLeastOneLeftClick(cfg.KeyBindings))
+        if (IsMouse && !KeyCodecs.HasAtLeastOneLeftClick(cfg.KeyBindings))
         {
             LeftClickGuardTriggered = true;
             return;
@@ -510,11 +1074,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             {
                 _committedConfig = cfg.Clone();
                 HasUnsavedChanges = false;
-                StatusBanner = L.IsChinese ? "配置已写入鼠标板载存储！" : "Configuration written to mouse flash!";
+                StatusBanner = L.IsChinese ? "配置已写入设备板载存储！" : "Configuration written to device flash!";
             }
             else
             {
-                StatusBanner = L.IsChinese ? "写入鼠标失败，请检查连接后重试。" : "Failed to write configuration to mouse.";
+                StatusBanner = L.IsChinese ? "写入设备失败，请检查连接后重试。" : "Failed to write configuration to device.";
             }
         }
         catch (Exception ex)
@@ -536,7 +1100,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public async Task RestoreFactoryDefaultsConfirmedAsync()
     {
-        if (_client is null || IsBusy) return;
+        if (!CanWriteLive || _client is null) return;
         IsBusy = true;
         try
         {
@@ -658,7 +1222,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (SelectedButton is null) return;
 
-        // Check left click guard before replacing the last LeftClick
         if (SelectedButton.Binding.Function == KeyFunctionType.LeftClick && func != KeyFunctionType.LeftClick)
         {
             int leftCount = ButtonSlots.Count(b => b.Binding.Function == KeyFunctionType.LeftClick);
@@ -726,7 +1289,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (SelectedProfile is null) return;
         LoadConfigurationIntoEditor(SelectedProfile.Configuration.Clone(), markDirty: true);
-        if (IsConnected)
+        if (CanWriteLive)
             await ApplyToMouseAsync();
     }
 
@@ -842,7 +1405,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public async Task UploadMacroToMouseAsync()
     {
-        if (_client is null || IsBusy) return;
+        if (!CanWriteLive || _client is null) return;
         SaveMacroLocal();
         var macro = BuildMacroFromEditor();
         IsBusy = true;
@@ -851,7 +1414,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             bool ok = await _client.WriteMacroAsync(macro, macro.AssignedSlot);
             StatusBanner = ok
                 ? (L.IsChinese ? $"宏已写入槽位 #{macro.AssignedSlot + 1}！" : $"Macro written to slot #{macro.AssignedSlot + 1}!")
-                : (L.IsChinese ? "宏写入鼠标失败。" : "Failed to upload macro.");
+                : (L.IsChinese ? "宏写入设备失败。" : "Failed to upload macro.");
         }
         catch (Exception ex)
         {
@@ -959,7 +1522,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public async Task StartPairingAsync()
     {
-        if (_client is null || IsPairing) return;
+        if (!CanWriteLive || _client is null || IsPairing) return;
         IsPairing = true;
         _pairingCts = new CancellationTokenSource();
         var progress = new Progress<PairingProgress>(p =>
@@ -992,14 +1555,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public async Task ReadFlashSnapshotAsync()
     {
-        if (_client is null || IsBusy) return;
+        if (_client is null || IsBusy || IsPreviewMode) return;
         IsBusy = true;
         try
         {
             var blocks = new (string Label, uint Addr, int Len)[]
             {
                 ("0x0880 (Poll/LOD/DPI_X)", 0x0880, 24),
-                ("0x0898 (ActiveDPI)", 0x0898, 4),
+                ("0x0898 (DPI/RGB/PS)", 0x0898, 12),
+                ("0x08B8 (RGB Colors)", 0x08B8, 8),
                 ("0x08C0 (Sys/Angle/DPI_Y)", 0x08C0, 24),
                 ("0x0600 (Keys 0..5)", 0x0600, 24),
                 ("0x0618 (Keys 6..11)", 0x0618, 24),
@@ -1029,7 +1593,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         PopulateFunctionCatalog();
         foreach (var b in ButtonSlots) b.NotifyDisplayChanged();
         OnPropertyChanged(nameof(TrayTooltip));
-        ConnectionLabel = IsConnected ? (IsWireless ? L["Wireless"] : L["Wired"]) : L["Disconnected"];
+        ConnectionLabel = IsPreviewMode ? L["PreviewModeBadge"] : (IsConnected ? (IsWireless ? L["Wireless"] : L["Wired"]) : L["Disconnected"]);
     }
 
     partial void OnSelectedThemeChanged(string value)

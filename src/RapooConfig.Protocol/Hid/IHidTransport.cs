@@ -1,3 +1,5 @@
+using RapooConfig.Protocol.Models;
+
 namespace RapooConfig.Protocol.Hid;
 
 public sealed record HidDeviceDescriptor(
@@ -9,7 +11,12 @@ public sealed record HidDeviceDescriptor(
     string InterfaceNumber,
     bool HasVendorBaReport,
     bool CanOpenReadWrite,
-    string? AccessError = null);
+    string? AccessError = null,
+    ushort UsagePage = 0,
+    ushort Usage = 0,
+    byte? MatchedReportId = null,
+    ProtocolFamily? MatchedProtocol = null,
+    string? SecondaryDevicePath = null);
 
 public interface IHidDeviceConnection : IAsyncDisposable, IDisposable
 {
@@ -17,6 +24,10 @@ public interface IHidDeviceConnection : IAsyncDisposable, IDisposable
     bool IsOpen { get; }
     void SendOutputReport(ReadOnlySpan<byte> report);
     int GetInputReport(Span<byte> buffer);
+    void WriteReport(ReadOnlySpan<byte> report);
+    int ReadReport(Span<byte> buffer, int timeoutMs = 1000);
+    void SetFeatureReport(ReadOnlySpan<byte> report);
+    int GetFeatureReport(Span<byte> buffer);
 }
 
 public interface IHidTransport

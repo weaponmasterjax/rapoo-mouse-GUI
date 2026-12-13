@@ -46,6 +46,11 @@ public sealed class MouseConfiguration
 
     public List<KeyBinding> KeyBindings { get; set; } = CreateDefaultKeyBindings();
 
+    public LightingConfiguration? Lighting { get; set; }
+    public OledConfiguration? Oled { get; set; }
+    public PowerSavingConfiguration? PowerSaving { get; set; }
+    public KeyboardConfiguration? Keyboard { get; set; }
+
     public MouseConfiguration Clone() => new()
     {
         DpiStages = DpiStages.Select(s => s.Clone()).ToList(),
@@ -62,7 +67,11 @@ public sealed class MouseConfiguration
         KeyDownDebounceMs = KeyDownDebounceMs,
         KeyUpDebounceMs = KeyUpDebounceMs,
         SleepTimeMinutes = SleepTimeMinutes,
-        KeyBindings = KeyBindings.Select(k => k.Clone()).ToList()
+        KeyBindings = KeyBindings.Select(k => k.Clone()).ToList(),
+        Lighting = Lighting?.Clone(),
+        Oled = Oled?.Clone(),
+        PowerSaving = PowerSaving?.Clone(),
+        Keyboard = Keyboard?.Clone(),
     };
 
     public static List<DpiStage> CreateDefaultDpiStages() =>

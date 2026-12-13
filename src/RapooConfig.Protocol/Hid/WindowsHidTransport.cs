@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using RapooConfig.Protocol.Models;
+using RapooConfig.Protocol.Protocol;
 
 namespace RapooConfig.Protocol.Hid;
 
@@ -82,6 +84,12 @@ public sealed class WindowsHidTransport : IHidTransport
     [DllImport("hid.dll", SetLastError = true)]
     private static extern bool HidD_GetInputReport(IntPtr hidDeviceObject, byte[] reportBuffer, uint reportBufferLength);
 
+    [DllImport("hid.dll", SetLastError = true)]
+    private static extern bool HidD_SetFeature(IntPtr hidDeviceObject, byte[] reportBuffer, uint reportBufferLength);
+
+    [DllImport("hid.dll", SetLastError = true)]
+    private static extern bool HidD_GetFeature(IntPtr hidDeviceObject, byte[] reportBuffer, uint reportBufferLength);
+
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, string? enumerator, IntPtr hwndParent, uint flags);
 
@@ -99,6 +107,9 @@ public sealed class WindowsHidTransport : IHidTransport
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool WriteFile(IntPtr file, byte[] buffer, uint numberOfBytesToWrite, out uint numberOfBytesWritten, IntPtr overlapped);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool ReadFile(IntPtr file, byte[] buffer, uint numberOfBytesToRead, out uint numberOfBytesRead, IntPtr overlapped);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
@@ -157,21 +168,33 @@ public sealed class WindowsHidTransport : IHidTransport
                             if (HidP_GetCaps(preparsed, out var caps) < 0)
                                 continue;
 
-                            if (caps.UsagePage != VendorUsagePage || caps.Usage != VendorUsage)
+                            var catalog = DeviceCatalog.FindByPid(attrs.ProductID);
+                            bool matched = catalog is null
+                                ? (caps.UsagePage == VendorUsagePage && caps.Usage == VendorUsage)
+                                : IsWindowsCapsMatch(catalog, caps);
+
+                            if (!matched)
                                 continue;
 
                             var sb = new StringBuilder(256);
-                            string name = HidD_GetProductString(h, sb, 256) ? sb.ToString() : $"Rapoo Device (0x{attrs.ProductID:X4})";
+                            string product = HidD_GetProductString(h, sb, 256) ? sb.ToString() : string.Empty;
+                            string modelName = catalog?.ModelName
+                                ?? (string.IsNullOrWhiteSpace(product) ? $"Rapoo Device (0x{attrs.ProductID:X4})" : product);
 
                             results.Add(new HidDeviceDescriptor(
                                 path,
                                 attrs.VendorID,
                                 attrs.ProductID,
-                                name,
+                                modelName,
                                 string.Empty,
-                                "mi_01",
+                                caps.UsagePage.ToString("X4"),
+                                catalog is null || catalog.HidReportId == 0xBA,
                                 true,
-                                true));
+                                null,
+                                caps.UsagePage,
+                                caps.Usage,
+                                catalog?.HidReportId ?? (byte)0xBA,
+                                catalog?.Protocol ?? ProtocolFamily.NordicBaHsdm));
                         }
                         finally
                         {
@@ -195,6 +218,20 @@ public sealed class WindowsHidTransport : IHidTransport
         }
 
         return results;
+    }
+
+    private static bool IsWindowsCapsMatch(DeviceProfileDescriptor catalog, HIDP_CAPS caps)
+    {
+        return catalog.Protocol switch
+        {
+            ProtocolFamily.NordicBaHsdm or ProtocolFamily.NordicBaClassic =>
+                caps.UsagePage == VendorUsagePage && caps.Usage == VendorUsage,
+            ProtocolFamily.V700Keyboard or ProtocolFamily.V500ProKeyboard =>
+                (caps.UsagePage == 0xFF1C && caps.Usage == 0x0092) || caps.UsagePage >= 0xFF00,
+            ProtocolFamily.WeiSheng or ProtocolFamily.Vt900s =>
+                caps.UsagePage >= 0xFF00 && (caps.OutputReportByteLength >= 32 || caps.FeatureReportByteLength >= 32),
+            _ => caps.UsagePage >= 0xFF00
+        };
     }
 
     public IHidDeviceConnection OpenDevice(HidDeviceDescriptor descriptor)
@@ -266,6 +303,74 @@ public sealed class WindowsHidTransport : IHidTransport
                 {
                     int err = Marshal.GetLastWin32Error();
                     throw new IOException($"HidD_GetInputReport failed (Win32={err}).");
+                }
+                buf.CopyTo(buffer);
+                return buf.Length;
+            }
+        }
+
+        public void WriteReport(ReadOnlySpan<byte> report)
+        {
+            lock (_ioLock)
+            {
+                if (!IsOpen)
+                    throw new ObjectDisposedException(nameof(WindowsHidConnection));
+
+                byte[] buf = report.ToArray();
+                if (!WriteFile(_handle, buf, (uint)buf.Length, out _, IntPtr.Zero))
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    throw new IOException($"WriteFile failed (Win32={err}).");
+                }
+            }
+        }
+
+        public int ReadReport(Span<byte> buffer, int timeoutMs = 1000)
+        {
+            lock (_ioLock)
+            {
+                if (!IsOpen)
+                    throw new ObjectDisposedException(nameof(WindowsHidConnection));
+
+                byte[] buf = new byte[buffer.Length];
+                if (!ReadFile(_handle, buf, (uint)buf.Length, out uint bytesRead, IntPtr.Zero))
+                    return 0;
+
+                int count = (int)Math.Min(bytesRead, (uint)buffer.Length);
+                buf.AsSpan(0, count).CopyTo(buffer);
+                return count;
+            }
+        }
+
+        public void SetFeatureReport(ReadOnlySpan<byte> report)
+        {
+            lock (_ioLock)
+            {
+                if (!IsOpen)
+                    throw new ObjectDisposedException(nameof(WindowsHidConnection));
+
+                byte[] buf = report.ToArray();
+                if (!HidD_SetFeature(_handle, buf, (uint)buf.Length))
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    throw new IOException($"HidD_SetFeature failed (Win32={err}).");
+                }
+            }
+        }
+
+        public int GetFeatureReport(Span<byte> buffer)
+        {
+            lock (_ioLock)
+            {
+                if (!IsOpen)
+                    throw new ObjectDisposedException(nameof(WindowsHidConnection));
+
+                byte[] buf = new byte[buffer.Length];
+                buf[0] = buffer[0];
+                if (!HidD_GetFeature(_handle, buf, (uint)buf.Length))
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    throw new IOException($"HidD_GetFeature failed (Win32={err}).");
                 }
                 buf.CopyTo(buffer);
                 return buf.Length;

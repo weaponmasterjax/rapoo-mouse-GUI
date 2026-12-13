@@ -192,6 +192,11 @@ public sealed class ProtocolTests
             return buffer.Length;
         }
 
+        public void WriteReport(ReadOnlySpan<byte> report) => _lastTx = report.ToArray();
+        public int ReadReport(Span<byte> buffer, int timeoutMs = 1000) => 0;
+        public void SetFeatureReport(ReadOnlySpan<byte> report) => _lastTx = report.ToArray();
+        public int GetFeatureReport(Span<byte> buffer) => 0;
+
         public void Dispose() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }

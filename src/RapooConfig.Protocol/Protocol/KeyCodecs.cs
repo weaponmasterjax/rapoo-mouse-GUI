@@ -14,26 +14,77 @@ public static class KeyCodecs
     /// </summary>
     public static readonly IReadOnlyList<ButtonFlashSlot> FlashSlots =
     [
-        new(0, MouseButtonId.Left),       // 0x0600
-        new(1, MouseButtonId.Middle),     // 0x0604
-        new(2, MouseButtonId.Right),      // 0x0608
-        new(3, MouseButtonId.DpiPlus),    // 0x060C
-        new(4, MouseButtonId.DpiMinus),   // 0x0610
-        new(5, MouseButtonId.Forward),    // 0x0614
-        new(6, MouseButtonId.Back),       // 0x0618
-        new(7, null),                     // 0x061C (unused)
-        new(8, null),                     // 0x0620 (key 10)
-        new(9, MouseButtonId.ScrollUp),   // 0x0624
-        new(10, MouseButtonId.ScrollDown),// 0x0628
-        new(11, null),                    // 0x062C (key 142)
-        new(12, null),                    // 0x0630 (key 143)
-        new(13, MouseButtonId.Diy),       // 0x0634
-        new(14, null),                    // 0x0638 (key 9)
+        new(0, MouseButtonId.Left),        // 0x0600
+        new(1, MouseButtonId.Middle),      // 0x0604
+        new(2, MouseButtonId.Right),       // 0x0608
+        new(3, MouseButtonId.DpiPlus),     // 0x060C
+        new(4, MouseButtonId.DpiMinus),    // 0x0610
+        new(5, MouseButtonId.Forward),     // 0x0614
+        new(6, MouseButtonId.Back),        // 0x0618
+        new(7, null),                      // 0x061C (unused in HSDM)
+        new(8, MouseButtonId.Extra2),      // 0x0620 (key 10)
+        new(9, MouseButtonId.ScrollUp),    // 0x0624
+        new(10, MouseButtonId.ScrollDown), // 0x0628
+        new(11, MouseButtonId.ScrollRight),// 0x062C (key 142)
+        new(12, MouseButtonId.ScrollLeft), // 0x0630 (key 143)
+        new(13, MouseButtonId.Diy),        // 0x0634 (key 13)
+        new(14, MouseButtonId.Extra1),     // 0x0638 (key 9)
     ];
 
-    public static int GetSlotIndex(MouseButtonId buttonId)
+    /// <summary>
+    /// 14-slot key map table from classic VT9PRO / VT9PROmini / V300PRO / VT0 (0x112A740 / 0x1104970).
+    /// </summary>
+    public static readonly IReadOnlyList<ButtonFlashSlot> FlashSlots14 =
+    [
+        new(0, MouseButtonId.Left),
+        new(1, MouseButtonId.Middle),
+        new(2, MouseButtonId.Right),
+        new(3, MouseButtonId.DpiPlus),
+        new(4, MouseButtonId.DpiMinus),
+        new(5, MouseButtonId.Forward),
+        new(6, MouseButtonId.Back),
+        new(7, MouseButtonId.Extra1),      // key 9
+        new(8, MouseButtonId.Extra2),      // key 10
+        new(9, MouseButtonId.ScrollUp),
+        new(10, MouseButtonId.ScrollDown),
+        new(11, MouseButtonId.ScrollRight),// key 142
+        new(12, MouseButtonId.ScrollLeft), // key 143
+        new(13, MouseButtonId.Diy),        // key 13
+    ];
+
+    /// <summary>
+    /// 11-slot key map table from classic VT960 / VT950 / V300W / V200W / VT9 / VT350 (0x1123970 / 0x1179AA0).
+    /// </summary>
+    public static readonly IReadOnlyList<ButtonFlashSlot> FlashSlots11 =
+    [
+        new(0, MouseButtonId.Left),
+        new(1, MouseButtonId.Middle),
+        new(2, MouseButtonId.Right),
+        new(3, MouseButtonId.DpiPlus),
+        new(4, MouseButtonId.DpiMinus),
+        new(5, MouseButtonId.Forward),
+        new(6, MouseButtonId.Back),
+        new(7, MouseButtonId.Extra1),      // key 9
+        new(8, MouseButtonId.Extra2),      // key 10
+        new(9, MouseButtonId.ScrollUp),
+        new(10, MouseButtonId.ScrollDown),
+    ];
+
+    public static IReadOnlyList<ButtonFlashSlot> GetSlotsForProfile(DeviceProfileDescriptor? profile)
     {
-        foreach (var slot in FlashSlots)
+        if (profile is null)
+            return FlashSlots;
+        return profile.KeySlotCount switch
+        {
+            11 => FlashSlots11,
+            14 => FlashSlots14,
+            _ => FlashSlots
+        };
+    }
+
+    public static int GetSlotIndex(MouseButtonId buttonId, DeviceProfileDescriptor? profile = null)
+    {
+        foreach (var slot in GetSlotsForProfile(profile))
         {
             if (slot.ButtonId == buttonId)
                 return slot.SlotIndex;
@@ -65,7 +116,8 @@ public static class KeyCodecs
 
             KeyFunctionType.ReceiverPollingSwitch => [0x0A, leftFlag, 0x00, 0x00],
 
-            KeyFunctionType.ScrollUp or KeyFunctionType.ScrollDown => [0xFF, 0xFF, 0xFF, 0xFF],
+            KeyFunctionType.ScrollUp or KeyFunctionType.ScrollDown or KeyFunctionType.ScrollLeft or KeyFunctionType.ScrollRight =>
+                [0xFF, 0xFF, 0xFF, 0xFF],
 
             KeyFunctionType.Macro => [0x05, 0x00, (byte)Math.Clamp(binding.MacroSlot, 0, 10), 0x00],
 

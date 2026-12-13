@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:proto="using:RapooConfig.Protocol.Protocol"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Class="RapooConfig.App.Views.KeyboardPage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="16" MaxWidth="980">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="PageTitle" Text="{Binding L[KbdTitle]}" />
+                <TextBlock Classes="Caption" Text="{Binding L[KbdSubtitle]}" />
+            </StackPanel>
+
+            <ui:SettingsExpander Header="{Binding L[KbdWinLock]}"
+                                 Description="{Binding L[KbdBacklight]}">
+                <ui:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding KeyboardWinKeyLocked}" />
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <Grid ColumnDefinitions="*,360">
+                <Border Classes="Card" Margin="0,0,16,0">
+                    <StackPanel Spacing="10">
+                        <TextBox Text="{Binding KeyboardSearchText}"
+                                 Watermark="{Binding L[KbdKeySearch]}" />
+                        <ListBox ItemsSource="{Binding FilteredKeyboardKeys}"
+                                 SelectedItem="{Binding SelectedKeyboardKey}"
+                                 MinHeight="320" MaxHeight="440">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:KeyboardKeyViewModel">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="2,4">
+                                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Summary}"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="Card" VerticalAlignment="Top"
+                        IsEnabled="{Binding SelectedKeyboardKey, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="14">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding L[KbdSelectedKey]}" Classes="Caption" />
+                            <TextBlock Text="{Binding SelectedKeyboardKey.Label}" FontSize="20" FontWeight="Bold" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding L[BtnKeyCode]}" Classes="Caption" />
+                            <ComboBox ItemsSource="{Binding HidKeys}"
+                                      SelectedItem="{Binding SelectedKeyboardTargetHidKey}"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="proto:HidKeyEntry">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <Button Content="{Binding L[KbdApply]}" Classes="accent"
+                                Command="{Binding ApplyKeyboardKeyCommand}"
+                                HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

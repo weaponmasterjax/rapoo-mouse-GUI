@@ -11,6 +11,7 @@ public static class RapooPackets
     public const byte TargetWireless = 0xA5;
     public const byte TargetDongleFw = 0xB0;
 
+    public const byte CmdPreWriteSelect = 0xA1;
     public const byte CmdGetBattery = 0xA2;
     public const byte CmdGetMouseFw = 0xA3;
     public const byte CmdReadFlash = 0xA4;
@@ -20,16 +21,48 @@ public static class RapooPackets
     public const byte RespBusy = 0x02;
 
     // Flash Addresses
-    public const uint AddrKeyMapBase = 0x0600;     // 60 bytes (15 * 4)
+    public const uint AddrKeyMapBase = 0x0600;     // up to 60 bytes (15 * 4)
     public const uint AddrPollingRate = 0x0880;    // 4 bytes
     public const uint AddrLodAndMotion = 0x0884;   // 4 bytes
     public const uint AddrDpiX = 0x0888;           // 16 bytes
-    public const uint AddrActiveDpi = 0x0898;      // 4 bytes
+    public const uint AddrActiveDpi = 0x0898;      // 4 bytes ([0]=activeDpi, [1]=lightMode, [2]=lightSpeedCode, [3]=brightness-1)
+    public const uint AddrLightConfig = 0x0898;    // alias of 0x0898 (4 bytes)
+    public const uint AddrPowerSaving = 0x089C;    // 4 bytes ([0]=lowBatteryThreshold, [1]=mode)
+    public const uint AddrOledMode = 0x08A0;       // 4 bytes ([0]=oledMode)
+    public const uint AddrLightColor0 = 0x08B8;    // 4 bytes ([R, G, B, 0xFF])
+    public const uint AddrLightColor1 = 0x08B9;    // 4 bytes ([R, G, B, 0xFF])
     public const uint AddrSysParams = 0x08C0;      // 4 bytes (down, up, sleep, flags)
     public const uint AddrSensorAngle = 0x08C4;    // 4 bytes (angle, glass)
     public const uint AddrDpiY = 0x08C8;           // 16 bytes
+    public const uint AddrLightColor2 = 0x08CA;    // 4 bytes ([R, G, B, 0xFF])
+    public const uint AddrOledBitmap = 0x022000;   // 384 bytes (139264, 16 * 24-byte chunks)
 
     public static readonly int[] DebounceOptionsMs = [1, 2, 4, 8, 16, 24, 32];
+    private static readonly byte[] LightSpeedWireCodes = [10, 8, 6, 4, 2];
+
+    public static byte UiSpeedToWireCode(int uiSpeed) =>
+        LightSpeedWireCodes[Math.Clamp(uiSpeed, 0, LightSpeedWireCodes.Length - 1)];
+
+    public static int WireCodeToUiSpeed(byte wireCode)
+    {
+        for (int i = 0; i < LightSpeedWireCodes.Length; i++)
+        {
+            if (LightSpeedWireCodes[i] == wireCode)
+                return i;
+        }
+        int best = 2;
+        int bestDiff = int.MaxValue;
+        for (int i = 0; i < LightSpeedWireCodes.Length; i++)
+        {
+            int diff = Math.Abs(LightSpeedWireCodes[i] - wireCode);
+            if (diff < bestDiff)
+            {
+                bestDiff = diff;
+                best = i;
+            }
+        }
+        return best;
+    }
 
     public static byte[] BuildCommand(byte target, byte cmd, byte length = 0, uint address = 0, ReadOnlySpan<byte> payload = default)
     {
@@ -45,6 +78,9 @@ public static class RapooPackets
         }
         return pkt;
     }
+
+    public static byte[] BuildPreWriteSelect(byte target, byte profileIndex = 0) =>
+        BuildCommand(target, CmdPreWriteSelect, profileIndex);
 
     public static byte[] BuildGetBattery(byte target) => BuildCommand(target, CmdGetBattery);
 

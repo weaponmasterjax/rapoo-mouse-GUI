@@ -9,7 +9,7 @@
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="4">
                     <TextBlock Classes="PageTitle" Text="{Binding L[DpiTitle]}" />
-                    <TextBlock Classes="Caption" Text="{Binding L[DpiSubtitle]}" />
+                    <TextBlock Classes="Caption" Text="{Binding DpiRangeSummary}" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1"
                               IsChecked="{Binding IndependentDpiXY}"
@@ -63,9 +63,11 @@
                                 <StackPanel Grid.Row="1" Spacing="8">
                                     <Grid ColumnDefinitions="40,*,130">
                                         <TextBlock Text="X" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Slider Grid.Column="1" Minimum="50" Maximum="26000" TickFrequency="50" IsSnapToTickEnabled="True"
+                                        <Slider Grid.Column="1" Minimum="{Binding MinDpi}" Maximum="{Binding MaxDpi}"
+                                                TickFrequency="{Binding DpiStep}" IsSnapToTickEnabled="True"
                                                 Value="{Binding X}" IsEnabled="{Binding Enabled}" Margin="0,0,12,0" />
-                                        <NumericUpDown Grid.Column="2" Minimum="50" Maximum="26000" Increment="50"
+                                        <NumericUpDown Grid.Column="2" Minimum="{Binding MinDpi}" Maximum="{Binding MaxDpi}"
+                                                       Increment="{Binding DpiStep}"
                                                        Value="{Binding X}" IsEnabled="{Binding Enabled}" />
                                     </Grid>
 
@@ -73,9 +75,11 @@
                                     <Grid ColumnDefinitions="40,*,130"
                                           IsVisible="{Binding IndependentXY}">
                                         <TextBlock Text="Y" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Slider Grid.Column="1" Minimum="50" Maximum="26000" TickFrequency="50" IsSnapToTickEnabled="True"
+                                        <Slider Grid.Column="1" Minimum="{Binding MinDpi}" Maximum="{Binding MaxDpi}"
+                                                TickFrequency="{Binding DpiStep}" IsSnapToTickEnabled="True"
                                                 Value="{Binding Y}" IsEnabled="{Binding Enabled}" Margin="0,0,12,0" />
-                                        <NumericUpDown Grid.Column="2" Minimum="50" Maximum="26000" Increment="50"
+                                        <NumericUpDown Grid.Column="2" Minimum="{Binding MinDpi}" Maximum="{Binding MaxDpi}"
+                                                       Increment="{Binding DpiStep}"
                                                        Value="{Binding Y}" IsEnabled="{Binding Enabled}" />
                                     </Grid>
                                 </StackPanel>

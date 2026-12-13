@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RapooConfig.App.ViewModels"
+             xmlns:ctrl="using:RapooConfig.App.Controls"
+             xmlns:m="using:RapooConfig.Protocol.Models"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Class="RapooConfig.App.Views.OledPage"
+             x:DataType="vm:MainWindowViewModel">
+
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="16" MaxWidth="980">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="PageTitle" Text="{Binding L[OledTitle]}" />
+                    <TextBlock Classes="Caption" Text="{Binding L[OledSubtitle]}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="{Binding L[OledUpload]}" Classes="accent"
+                        Command="{Binding UploadOledCommand}"
+                        IsEnabled="{Binding CanWriteLive}"
+                        VerticalAlignment="Center" />
+            </Grid>
+
+            <ui:SettingsExpander Header="{Binding L[OledMode]}">
+                <ui:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding OledModes}"
+                              SelectedItem="{Binding SelectedOledMode}"
+                              MinWidth="240">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:OledModeOption">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsExpander.Footer>
+            </ui:SettingsExpander>
+
+            <!-- Interactive Monochrome Pixel Canvas -->
+            <Border Classes="Card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="Caption" Text="{Binding L[OledCanvasHint]}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="{Binding L[OledClear]}" Command="{Binding ClearOledCommand}" />
+                            <Button Content="{Binding L[OledInvert]}" Command="{Binding InvertOledCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border HorizontalAlignment="Center" Padding="12" CornerRadius="8"
+                            Background="#090C12" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                        <ctrl:OledCanvasControl Pixels="{Binding OledPixels}"
+                                                PixelWidth="{Binding OledWidth}"
+                                                PixelHeight="{Binding OledHeight}"
+                                                PixelVersion="{Binding OledPixelVersion}" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Text-to-OLED Renderer -->
+            <Border Classes="Card">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <StackPanel Spacing="4" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding L[OledTextInput]}" Classes="Caption" />
+                        <TextBox Text="{Binding OledTextInput}" Watermark="RAPOO" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding L[OledFontScale]}" Classes="Caption" />
+                        <ComboBox ItemsSource="{Binding OledFontScales}" SelectedItem="{Binding OledFontScale}" Width="90" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="{Binding L[OledRenderText]}"
+                            Command="{Binding RenderTextToOledCommand}"
+                            VerticalAlignment="Bottom" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
