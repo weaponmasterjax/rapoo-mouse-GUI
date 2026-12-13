@@ -365,15 +365,19 @@ def verify_msix(msix_path: Path) -> None:
                 sig, _, flags, method, _, _, _, comp_sz, uncomp_sz, fname_len, extra_len = struct.unpack("<IHHHHHIIIHH", lfh_hdr)
                 if sig != 0x04034B50:
                     raise AssertionError(f"Bad LFH signature for {arcname}")
-                if flags & 0x0008:
-                    raise AssertionError(f"Forbidden data descriptor flag on {arcname}")
+                if not (flags & 0x0008):
+                    if comp_sz != 0xFFFFFFFF and comp_sz != zinfo.compress_size:
+                        raise AssertionError(f"Compressed size mismatch in LFH for {arcname}: lfh={comp_sz}, cd={zinfo.compress_size}")
+                    if uncomp_sz != 0xFFFFFFFF and uncomp_sz != zinfo.file_size:
+                        raise AssertionError(f"Uncompressed size mismatch in LFH for {arcname}: lfh={uncomp_sz}, cd={zinfo.file_size}")
+                actual_comp_sz = zinfo.compress_size
                 actual_lfh_size = 30 + fname_len + extra_len
                 if actual_lfh_size != expected_lfh_size:
                     raise AssertionError(f"LfhSize mismatch for {arcname}: actual={actual_lfh_size}, blockmap={expected_lfh_size}")
 
                 data_offset = zinfo.header_offset + actual_lfh_size
                 raw_fp.seek(data_offset)
-                compressed_stream = raw_fp.read(comp_sz)
+                compressed_stream = raw_fp.read(actual_comp_sz)
 
                 blocks = file_el.findall(f"{ns_bm}Block")
                 if expected_size == 0:
@@ -410,9 +414,9 @@ def verify_msix(msix_path: Path) -> None:
                         raise AssertionError(f"SHA-256 mismatch for {arcname} block {idx}")
                     reconstructed_len += len(chunk_raw)
 
-                if cursor != comp_sz or reconstructed_len != expected_size:
+                if cursor != actual_comp_sz or reconstructed_len != expected_size:
                     raise AssertionError(
-                        f"Stream boundary mismatch for {arcname}: cursor={cursor}/{comp_sz}, inflated={reconstructed_len}/{expected_size}"
+                        f"Stream boundary mismatch for {arcname}: cursor={cursor}/{actual_comp_sz}, inflated={reconstructed_len}/{expected_size}"
                     )
 
         expected_payload = names - {"AppxBlockMap.xml", "[Content_Types].xml", "AppxSignature.p7x"}
