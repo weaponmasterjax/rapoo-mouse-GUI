@@ -47,11 +47,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _devicePath = string.Empty;
     [ObservableProperty] private string _vidPidLabel = string.Empty;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BatteryPillText), nameof(BatteryCardText))]
+    [NotifyPropertyChangedFor(nameof(BatteryPillText), nameof(BatteryCardText), nameof(TrayBatteryLine), nameof(TrayTooltip))]
     private int _batteryPercent = -1;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BatteryPillText), nameof(BatteryCardText))]
+    [NotifyPropertyChangedFor(nameof(BatteryPillText), nameof(BatteryCardText), nameof(TrayBatteryLine), nameof(TrayTooltip))]
     private bool _isCharging;
 
     [ObservableProperty] private int _mouseFwVersion = -1;
@@ -242,9 +242,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             if (IsConnected)
             {
-                return IsWireless && BatteryPercent >= 0
-                    ? $"{DeviceName} · {string.Format(L["TrayBatteryFmt"], BatteryPercent)}"
-                    : $"{DeviceName} · {L["Wired"]}";
+                if ((IsWireless || IsCharging) && BatteryPercent >= 0)
+                {
+                    string prefix = IsCharging ? "⚡ " : "";
+                    return $"{DeviceName} · {prefix}{string.Format(L["TrayBatteryFmt"], BatteryPercent)}";
+                }
+                return $"{DeviceName} · {L["Wired"]}";
             }
             if (IsPreviewMode)
                 return $"{DeviceName} · {L["PreviewModeBadge"]}";
@@ -259,8 +262,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             if (!IsConnected)
                 return IsPreviewMode ? $"{DeviceName} ({L["PreviewModeBadge"]})" : L["Disconnected"];
 
-            string batteryPart = IsWireless && BatteryPercent >= 0
-                ? string.Format(L["TrayBatteryFmt"], BatteryPercent)
+            string batteryPart = (IsWireless || IsCharging) && BatteryPercent >= 0
+                ? $"{(IsCharging ? "⚡ " : "")}{string.Format(L["TrayBatteryFmt"], BatteryPercent)}"
                 : L["Wired"];
             return IsMouse
                 ? $"{DeviceName}\n{batteryPart} · {ActiveDpiDisplay} · {PollingRateHz} Hz"
@@ -1710,7 +1713,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private Task SyncUPowerBatteryAsync()
     {
         bool active = ExposeBatteryToUPower && IsConnected && !IsPreviewMode;
-        return _upowerBridge.SyncBatteryAsync(CurrentDevice, active, BatteryPercent);
+        return _upowerBridge.SyncBatteryAsync(CurrentDevice, active, BatteryPercent, IsCharging);
     }
 
     private void NotifyTrayPropertiesChanged()
@@ -1721,7 +1724,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void CheckLowBatteryNotification()
     {
-        if (!LowBatteryNotification || !IsConnected || !IsWireless || BatteryPercent < 0)
+        if (!LowBatteryNotification || !IsConnected || !IsWireless || IsCharging || BatteryPercent < 0)
             return;
 
         int warnThreshold = Math.Clamp(LowBatteryThresholdPercent, 5, 50);

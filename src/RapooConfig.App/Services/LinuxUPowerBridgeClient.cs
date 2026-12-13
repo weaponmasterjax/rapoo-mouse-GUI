@@ -18,11 +18,12 @@ public sealed class LinuxUPowerBridgeClient : IDisposable
     private string? _lastKey;
     private string? _lastName;
     private int _lastBattery = int.MinValue;
+    private bool _lastCharging;
     private bool _disposed;
 
     public bool IsConnectedToBridge => _socket is { Connected: true };
 
-    public async Task SyncBatteryAsync(DeviceProfileDescriptor descriptor, bool isConnected, int batteryPercent)
+    public async Task SyncBatteryAsync(DeviceProfileDescriptor descriptor, bool isConnected, int batteryPercent, bool isCharging = false)
     {
         if (!OperatingSystem.IsLinux() || _disposed)
             return;
@@ -30,12 +31,13 @@ public sealed class LinuxUPowerBridgeClient : IDisposable
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (!isConnected || !descriptor.IsWireless || batteryPercent < 0)
+            if (!isConnected || (!descriptor.IsWireless && !isCharging) || batteryPercent < 0)
             {
                 if (_lastBattery != -1)
                 {
                     await SendLineLockedAsync("{\"op\":\"clear\"}\n").ConfigureAwait(false);
                     _lastBattery = -1;
+                    _lastCharging = false;
                     _lastKey = null;
                     _lastName = null;
                 }
@@ -47,7 +49,8 @@ public sealed class LinuxUPowerBridgeClient : IDisposable
             if (_socket is { Connected: true } &&
                 _lastKey == key &&
                 _lastName == descriptor.ModelName &&
-                _lastBattery == clamped)
+                _lastBattery == clamped &&
+                _lastCharging == isCharging)
             {
                 return;
             }
@@ -60,7 +63,8 @@ public sealed class LinuxUPowerBridgeClient : IDisposable
                 kind = descriptor.DeviceKind.ToString(),
                 vid = descriptor.Vid,
                 pid = descriptor.Pid,
-                battery = clamped
+                battery = clamped,
+                charging = isCharging
             }) + "\n";
 
             if (await SendLineLockedAsync(payload).ConfigureAwait(false))
@@ -68,6 +72,7 @@ public sealed class LinuxUPowerBridgeClient : IDisposable
                 _lastKey = key;
                 _lastName = descriptor.ModelName;
                 _lastBattery = clamped;
+                _lastCharging = isCharging;
             }
         }
         finally

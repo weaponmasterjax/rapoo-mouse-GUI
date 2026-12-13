@@ -192,7 +192,7 @@ public partial class App : Application
 
             _trayIcon = new TrayIcon
             {
-                Icon = TrayBatteryIconRenderer.CreateIcon(vm.IsConnected, vm.IsWireless, vm.BatteryPercent, vm.ShowTrayBatteryBadge),
+                Icon = TrayBatteryIconRenderer.CreateIcon(vm.IsConnected, vm.IsWireless, vm.BatteryPercent, vm.ShowTrayBatteryBadge, vm.IsCharging),
                 ToolTipText = vm.TrayTooltip,
                 Menu = menu,
                 IsVisible = true
@@ -204,6 +204,7 @@ public partial class App : Application
                 if (e.PropertyName is nameof(MainWindowViewModel.TrayTooltip)
                     or nameof(MainWindowViewModel.TrayBatteryLine)
                     or nameof(MainWindowViewModel.BatteryPercent)
+                    or nameof(MainWindowViewModel.IsCharging)
                     or nameof(MainWindowViewModel.IsConnected)
                     or nameof(MainWindowViewModel.IsWireless)
                     or nameof(MainWindowViewModel.IsPreviewMode)
@@ -229,7 +230,8 @@ public partial class App : Application
             _vm.IsConnected,
             _vm.IsWireless,
             _vm.BatteryPercent,
-            _vm.ShowTrayBatteryBadge);
+            _vm.ShowTrayBatteryBadge,
+            _vm.IsCharging);
         if (_statusMenuItem is not null)
             _statusMenuItem.Header = _vm.TrayBatteryLine;
     }

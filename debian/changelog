@@ -1,3 +1,14 @@
+rapoo-legacy-config (1.2.2-1) unstable; urgency=medium
+
+  * Propagate IsCharging state through LinuxUPowerBridgeClient and
+    rapoo-upower-bridge (HID Battery System Charging/Discharging usages 0x85)
+    so KDE Plasma and GNOME show "Charging" instead of "Discharging" while
+    plugged into a charger.
+  * Suppress low-battery desktop notifications while charging and reflect
+    charging state in system tray badge & tooltip.
+
+ -- Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>  Sun, 13 Dec 2026 17:32:00 +0800
+
 rapoo-legacy-config (1.2.1-1) unstable; urgency=medium
 
   * Fix Nordic 0xBA battery query command (0xAA instead of 0xA2) and

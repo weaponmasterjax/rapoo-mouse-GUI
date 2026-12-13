@@ -64,6 +64,17 @@ MOUSE_REPORT_DESC = bytes([
     0x75, 0x08,  #   Report Size (8)
     0x95, 0x01,  #   Report Count (1)
     0x81, 0x02,  #   Input (Data, Var, Abs)
+    0x05, 0x85,  #   Usage Page (Battery System)
+    0x09, 0x44,  #   Usage (Charging)
+    0x09, 0x45,  #   Usage (Discharging)
+    0x15, 0x00,  #   Logical Minimum (0)
+    0x25, 0x01,  #   Logical Maximum (1)
+    0x75, 0x01,  #   Report Size (1)
+    0x95, 0x02,  #   Report Count (2)
+    0x81, 0x02,  #   Input (Data, Var, Abs)
+    0x95, 0x01,  #   Report Count (1)
+    0x75, 0x06,  #   Report Size (6)
+    0x81, 0x03,  #   Input (Const, Var, Abs)
     0xC0,        # End Collection (Application)
 ])
 
@@ -95,6 +106,17 @@ KEYBOARD_REPORT_DESC = bytes([
     0x75, 0x08,  #   Report Size (8)
     0x95, 0x01,  #   Report Count (1)
     0x81, 0x02,  #   Input (Data, Var, Abs)
+    0x05, 0x85,  #   Usage Page (Battery System)
+    0x09, 0x44,  #   Usage (Charging)
+    0x09, 0x45,  #   Usage (Discharging)
+    0x15, 0x00,  #   Logical Minimum (0)
+    0x25, 0x01,  #   Logical Maximum (1)
+    0x75, 0x01,  #   Report Size (1)
+    0x95, 0x02,  #   Report Count (2)
+    0x81, 0x02,  #   Input (Data, Var, Abs)
+    0x95, 0x01,  #   Report Count (1)
+    0x75, 0x06,  #   Report Size (6)
+    0x81, 0x03,  #   Input (Const, Var, Abs)
     0xC0,        # End Collection (Application)
 ])
 
@@ -105,13 +127,14 @@ def _fixed_bytes(text: str, length: int) -> bytes:
 
 
 class VirtualUhidBattery:
-    def __init__(self, key: str, name: str, kind: str, vid: int, pid: int, battery: int) -> None:
+    def __init__(self, key: str, name: str, kind: str, vid: int, pid: int, battery: int, charging: bool = False) -> None:
         self.key = key
         self.name = name
         self.kind = kind
         self.vid = vid
         self.pid = pid
         self.battery = max(0, min(100, battery))
+        self.charging = bool(charging)
         self.started = False
         self.fd = os.open("/dev/uhid", os.O_RDWR | os.O_NONBLOCK)
 
@@ -134,11 +157,16 @@ class VirtualUhidBattery:
         )
         os.write(self.fd, pkt)
 
-    def send_battery(self, battery: int) -> None:
+    def _battery_report(self) -> bytes:
+        status_bits = 0x01 if self.charging else 0x02
+        return bytes([0x02, self.battery, status_bits])
+
+    def send_battery(self, battery: int, charging: bool = False) -> None:
         self.battery = max(0, min(100, battery))
+        self.charging = bool(charging)
         if not self.started:
             return
-        report = bytes([0x02, self.battery])
+        report = self._battery_report()
         pkt = struct.pack(f"<IH{UHID_DATA_MAX}s", UHID_INPUT2, len(report), report.ljust(UHID_DATA_MAX, b"\x00"))
         try:
             os.write(self.fd, pkt)
@@ -158,13 +186,13 @@ class VirtualUhidBattery:
             ev_type = struct.unpack_from("<I", ev, 0)[0]
             if ev_type == UHID_START:
                 self.started = True
-                self.send_battery(self.battery)
+                self.send_battery(self.battery, self.charging)
             elif ev_type == UHID_STOP:
                 self.started = False
             elif ev_type == UHID_GET_REPORT and len(ev) >= 10:
                 req_id, rnum, rtype = struct.unpack_from("<IBB", ev, 4)
                 if rnum == 2:
-                    payload = bytes([0x02, self.battery])
+                    payload = self._battery_report()
                     err = 0
                 elif rnum == 1:
                     payload = bytes([0x01, 0, 0, 0]) if self.kind.lower() != "keyboard" else bytes([0x01, 0, 0])
@@ -253,6 +281,7 @@ def main() -> int:
         vid = int(msg.get("vid") or RAPOO_VID)
         pid = int(msg.get("pid") or 0x1205)
         battery = int(msg.get("battery") if msg.get("battery") is not None else -1)
+        charging = bool(msg.get("charging", False))
 
         if battery < 0:
             if key in devices:
@@ -269,9 +298,9 @@ def main() -> int:
             for other_key in list(devices.keys()):
                 if other_key != key:
                     devices.pop(other_key).close()
-            devices[key] = VirtualUhidBattery(key, name, kind, vid, pid, battery)
+            devices[key] = VirtualUhidBattery(key, name, kind, vid, pid, battery, charging)
         else:
-            existing.send_battery(battery)
+            existing.send_battery(battery, charging)
 
     try:
         while running:

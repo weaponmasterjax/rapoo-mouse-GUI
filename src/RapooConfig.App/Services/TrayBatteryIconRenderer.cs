@@ -15,13 +15,13 @@ public static class TrayBatteryIconRenderer
 {
     private static readonly Uri DefaultAppIconUri = new("avares://RapooConfig/Assets/app-icon.png");
 
-    public static WindowIcon CreateIcon(bool isConnected, bool isWireless, int batteryPercent, bool showBatteryBadge)
+    public static WindowIcon CreateIcon(bool isConnected, bool isWireless, int batteryPercent, bool showBatteryBadge, bool isCharging = false)
     {
         try
         {
-            if (showBatteryBadge && isConnected && isWireless && batteryPercent >= 0)
+            if (showBatteryBadge && isConnected && (isWireless || isCharging) && batteryPercent >= 0)
             {
-                return RenderBatteryBadgeIcon(Math.Clamp(batteryPercent, 0, 100));
+                return RenderBatteryBadgeIcon(Math.Clamp(batteryPercent, 0, 100), isCharging);
             }
 
             if (showBatteryBadge && isConnected && !isWireless)
@@ -38,10 +38,10 @@ public static class TrayBatteryIconRenderer
         return new WindowIcon(stream);
     }
 
-    private static WindowIcon RenderBatteryBadgeIcon(int percent)
+    private static WindowIcon RenderBatteryBadgeIcon(int percent, bool isCharging)
     {
         const int size = 64;
-        var accent = GetBatteryColor(percent);
+        var accent = isCharging ? Color.Parse("#22C55E") : GetBatteryColor(percent);
         var bgBrush = new SolidColorBrush(Color.Parse("#0F172A"));
         var borderPen = new Pen(new SolidColorBrush(accent), 3.5);
         var trackBrush = new SolidColorBrush(Color.Parse("#1E293B"));
