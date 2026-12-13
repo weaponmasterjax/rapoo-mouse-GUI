@@ -22,6 +22,8 @@ UHID_GET_REPORT = 9
 UHID_GET_REPORT_REPLY = 10
 UHID_CREATE2 = 11
 UHID_INPUT2 = 12
+UHID_SET_REPORT = 13
+UHID_SET_REPORT_REPLY = 14
 
 UHID_DATA_MAX = 4096
 UHID_EVENT_READ_SIZE = 4380
@@ -162,8 +164,22 @@ class VirtualUhidBattery:
         return bytes([0x02, self.battery, status_bits])
 
     def send_battery(self, battery: int, charging: bool = False) -> None:
-        self.battery = max(0, min(100, battery))
-        self.charging = bool(charging)
+        new_bat = max(0, min(100, battery))
+        new_chg = bool(charging)
+        if self.started and new_bat == self.battery and new_chg == self.charging:
+            return
+        self.battery = new_bat
+        self.charging = new_chg
+        if not self.started:
+            return
+        report = self._battery_report()
+        pkt = struct.pack(f"<IH{UHID_DATA_MAX}s", UHID_INPUT2, len(report), report.ljust(UHID_DATA_MAX, b"\x00"))
+        try:
+            os.write(self.fd, pkt)
+        except OSError:
+            pass
+
+    def _force_send_battery(self) -> None:
         if not self.started:
             return
         report = self._battery_report()
@@ -186,7 +202,7 @@ class VirtualUhidBattery:
             ev_type = struct.unpack_from("<I", ev, 0)[0]
             if ev_type == UHID_START:
                 self.started = True
-                self.send_battery(self.battery, self.charging)
+                self._force_send_battery()
             elif ev_type == UHID_STOP:
                 self.started = False
             elif ev_type == UHID_GET_REPORT and len(ev) >= 10:
@@ -208,6 +224,13 @@ class VirtualUhidBattery:
                     len(payload),
                     payload.ljust(UHID_DATA_MAX, b"\x00"),
                 )
+                try:
+                    os.write(self.fd, reply)
+                except OSError:
+                    pass
+            elif ev_type == UHID_SET_REPORT and len(ev) >= 8:
+                req_id = struct.unpack_from("<I", ev, 4)[0]
+                reply = struct.pack("<IIH", UHID_SET_REPORT_REPLY, req_id, 0)
                 try:
                     os.write(self.fd, reply)
                 except OSError:

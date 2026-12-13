@@ -576,7 +576,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             if (_client is null || _client.Descriptor.DevicePath != target.DevicePath)
             {
-                DisconnectClient();
+                DisconnectClient(syncUPower: false);
                 var conn = await Task.Run(() => _transport.OpenDevice(target));
                 _client = new RapooDeviceClient(conn);
             }
@@ -638,7 +638,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         await RefreshDeviceAsync();
     }
 
-    private void DisconnectClient()
+    private void DisconnectClient(bool syncUPower = true)
     {
         _client?.Dispose();
         _client = null;
@@ -652,7 +652,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         VidPidLabel = string.Empty;
         _lastNotifiedLowBatteryThreshold = int.MaxValue;
         NotifyTrayPropertiesChanged();
-        _ = SyncUPowerBatteryAsync();
+        if (syncUPower)
+            _ = SyncUPowerBatteryAsync();
     }
 
     private async Task PollTelemetryTickAsync()

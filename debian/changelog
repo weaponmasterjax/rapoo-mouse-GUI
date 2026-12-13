@@ -1,3 +1,13 @@
+rapoo-legacy-config (1.2.3-1) unstable; urgency=medium
+
+  * Coalesce and diff-cache StatusNotifierItem tray icon/tooltip/menu updates
+    (80ms debounce) so rapid device reconnect/refresh cycles never flood KDE
+    plasmashell.
+  * Handle UHID_SET_REPORT_REPLY and deduplicate redundant UHID_INPUT2/clear
+    calls in rapoo-upower-bridge to prevent KDE/UPower hotplug stalls.
+
+ -- Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>  Sun, 13 Dec 2026 19:15:00 +0800
+
 rapoo-legacy-config (1.2.2-1) unstable; urgency=medium
 
   * Propagate IsCharging state through LinuxUPowerBridgeClient and

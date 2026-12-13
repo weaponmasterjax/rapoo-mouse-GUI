@@ -25,6 +25,10 @@ public partial class App : Application
     private bool _isExplicitExit;
     private bool _isMinimizedToTray;
     private bool _hasShownMinimizedHint;
+    private bool _trayRefreshQueued;
+    private (bool Connected, bool Wireless, int Battery, bool ShowBadge, bool Charging)? _lastTrayIconState;
+    private string? _lastTrayTooltip;
+    private string? _lastTrayStatusLine;
 
     public override void Initialize()
     {
@@ -210,7 +214,7 @@ public partial class App : Application
                     or nameof(MainWindowViewModel.IsPreviewMode)
                     or nameof(MainWindowViewModel.ShowTrayBatteryBadge))
                 {
-                    Dispatcher.UIThread.Post(RefreshTrayPresentation);
+                    QueueTrayPresentationRefresh();
                 }
             };
 
@@ -222,18 +226,47 @@ public partial class App : Application
         }
     }
 
+    private void QueueTrayPresentationRefresh()
+    {
+        if (_trayRefreshQueued) return;
+        _trayRefreshQueued = true;
+        Dispatcher.UIThread.Post(async () =>
+        {
+            await Task.Delay(80);
+            _trayRefreshQueued = false;
+            RefreshTrayPresentation();
+        }, DispatcherPriority.Background);
+    }
+
     private void RefreshTrayPresentation()
     {
         if (_trayIcon is null || _vm is null) return;
-        _trayIcon.ToolTipText = _vm.TrayTooltip;
-        _trayIcon.Icon = TrayBatteryIconRenderer.CreateIcon(
-            _vm.IsConnected,
-            _vm.IsWireless,
-            _vm.BatteryPercent,
-            _vm.ShowTrayBatteryBadge,
-            _vm.IsCharging);
-        if (_statusMenuItem is not null)
-            _statusMenuItem.Header = _vm.TrayBatteryLine;
+
+        var tooltip = _vm.TrayTooltip;
+        if (_lastTrayTooltip != tooltip)
+        {
+            _lastTrayTooltip = tooltip;
+            _trayIcon.ToolTipText = tooltip;
+        }
+
+        var iconState = (_vm.IsConnected, _vm.IsWireless, _vm.BatteryPercent, _vm.ShowTrayBatteryBadge, _vm.IsCharging);
+        if (_lastTrayIconState != iconState)
+        {
+            _lastTrayIconState = iconState;
+            _trayIcon.Icon = TrayBatteryIconRenderer.CreateIcon(
+                _vm.IsConnected,
+                _vm.IsWireless,
+                _vm.BatteryPercent,
+                _vm.ShowTrayBatteryBadge,
+                _vm.IsCharging);
+        }
+
+        var statusLine = _vm.TrayBatteryLine;
+        if (_statusMenuItem is not null && _lastTrayStatusLine != statusLine)
+        {
+            _lastTrayStatusLine = statusLine;
+            _statusMenuItem.Header = statusLine;
+        }
     }
 
     private void RefreshTrayMenuLabels()
