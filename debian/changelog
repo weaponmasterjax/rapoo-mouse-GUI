@@ -1,3 +1,14 @@
+rapoo-legacy-config (1.0.1-1) unstable; urgency=medium
+
+  * Fix missing Button Mapping navigation icon in MainWindow (replace
+    TouchPointer with custom Fluent-style mouse PathIconSource).
+  * Redesign application & start menu icon for high contrast and clarity,
+    rasterize hicolor PNGs via librsvg/GdkPixbuf instead of ImageMagick MSVG,
+    and package full 16x16..512x512 icon sizes.
+  * Refine desktop entry Categories to avoid duplicate menu entries.
+
+ -- Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>  Sun, 13 Dec 2026 16:30:00 +0800
+
 rapoo-legacy-config (1.0.0-1) unstable; urgency=medium
 
   * Add Debian packaging with udev uaccess rules, desktop entry, AppStream
