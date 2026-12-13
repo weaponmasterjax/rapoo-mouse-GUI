@@ -60,8 +60,13 @@ internal static class Program
             Console.WriteLine($"  Mouse FW      : v{tel.MouseFirmwareVersion}");
             if (tel.DongleFirmwareVersion >= 0)
                 Console.WriteLine($"  Dongle FW     : v{tel.DongleFirmwareVersion}");
-            if (client.Profile.IsWireless)
-                Console.WriteLine($"  Battery       : {tel.BatteryPercent}%");
+            if (client.Profile.IsWireless || tel.IsCharging)
+            {
+                string batStr = tel.BatteryPercent >= 0
+                    ? (tel.IsCharging ? $"{tel.BatteryPercent}% (Charging)" : $"{tel.BatteryPercent}%")
+                    : "Unavailable / Sleeping";
+                Console.WriteLine($"  Battery       : {batStr}");
+            }
 
             if (client.Profile.DeviceKind == DeviceKind.Mouse)
             {

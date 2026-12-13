@@ -13,6 +13,23 @@ public sealed class ProtocolTests
         Assert.Equal(222, RapooPackets.DecodeMouseFirmwareVersion(0x7D));
         Assert.Equal(213, RapooPackets.DecodeDongleFirmwareVersion(0x70));
         Assert.Equal(50, RapooPackets.DecodeMouseFirmwareVersion(50));
+
+        // 0xAA battery response: [0x01, status(0=offline,1=discharging,2=charging), percent]
+        Assert.True(RapooPackets.TryDecodeBatteryResponse([0x01, 0x01, 0x4B], out int pct, out bool charging));
+        Assert.Equal(75, pct);
+        Assert.False(charging);
+
+        Assert.True(RapooPackets.TryDecodeBatteryResponse([0x01, 0x02, 0x64], out pct, out charging));
+        Assert.Equal(100, pct);
+        Assert.True(charging);
+
+        Assert.True(RapooPackets.TryDecodeBatteryResponse([0x01, 0x02, 0xFF], out pct, out charging));
+        Assert.Equal(100, pct);
+        Assert.True(charging);
+
+        Assert.False(RapooPackets.TryDecodeBatteryResponse([0x01, 0x00, 0x4B], out pct, out charging));
+        Assert.Equal(-1, pct);
+        Assert.False(charging);
     }
 
     [Fact]
@@ -96,7 +113,8 @@ public sealed class ProtocolTests
         using var client = new RapooDeviceClient(fake, DeviceCatalog.KnownDevices[0x1205]);
 
         var telemetry = await client.ReadTelemetryAsync();
-        Assert.Equal(81, telemetry.BatteryPercent);
+        Assert.Equal(75, telemetry.BatteryPercent);
+        Assert.False(telemetry.IsCharging);
         Assert.Equal(222, telemetry.MouseFirmwareVersion);
         Assert.Equal(213, telemetry.DongleFirmwareVersion);
 
@@ -180,9 +198,14 @@ public sealed class ProtocolTests
             {
                 buffer[1] = 0x7D;
             }
-            else if (cmd == RapooPackets.CmdGetBattery)
+            else if (cmd == RapooPackets.CmdGetProfileStatus)
             {
                 buffer[1] = 0x51;
+            }
+            else if (cmd == RapooPackets.CmdGetBattery)
+            {
+                buffer[1] = 0x01; // not charging
+                buffer[2] = 0x4B; // 75%
             }
             else if (cmd == RapooPackets.CmdReadFlash && _flash.TryGetValue(addr, out var data))
             {

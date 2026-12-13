@@ -17,7 +17,7 @@
                     <StackPanel Spacing="4">
                         <TextBlock Classes="Caption" Text="{Binding L[Battery]}" />
                         <TextBlock FontSize="26" FontWeight="Bold"
-                                   Text="{Binding BatteryPercent, StringFormat={}{0}%}"
+                                   Text="{Binding BatteryCardText}"
                                    IsVisible="{Binding IsWireless}" />
                         <TextBlock FontSize="26" FontWeight="Bold" Text="USB"
                                    IsVisible="{Binding !IsWireless}" />

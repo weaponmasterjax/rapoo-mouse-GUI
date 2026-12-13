@@ -25,28 +25,32 @@ public sealed class NordicBaDriver : IRapooDeviceDriver
     {
         int fwRaw = -1;
         int battery = -1;
+        bool isCharging = false;
         int dongleFw = -1;
 
         var fwResp = await SendAndReceiveAsync(RapooPackets.BuildGetMouseFw(Profile.TargetByte), ct).ConfigureAwait(false);
         if (fwResp is not null)
             fwRaw = RapooPackets.DecodeMouseFirmwareVersion(fwResp[1]);
 
-        if (Profile.IsWireless)
+        var batResp = await SendAndReceiveAsync(RapooPackets.BuildGetBattery(Profile.TargetByte), ct).ConfigureAwait(false);
+        if (batResp is not null && RapooPackets.TryDecodeBatteryResponse(batResp, out int decodedBat, out bool decodedCharging))
         {
-            var batResp = await SendAndReceiveAsync(RapooPackets.BuildGetBattery(Profile.TargetByte), ct).ConfigureAwait(false);
-            if (batResp is not null)
-                battery = Math.Clamp((int)batResp[1], 0, 100);
-
-            var dgResp = await SendAndReceiveAsync(RapooPackets.BuildGetDongleFw(), ct).ConfigureAwait(false);
-            if (dgResp is not null)
-                dongleFw = RapooPackets.DecodeDongleFirmwareVersion(dgResp[1]);
+            battery = decodedBat;
+            isCharging = decodedCharging;
         }
-        else
+        else if (!Profile.IsWireless)
         {
             battery = 100;
         }
 
-        return new DeviceTelemetry(battery, fwRaw, dongleFw, DateTimeOffset.Now);
+        if (Profile.IsWireless)
+        {
+            var dgResp = await SendAndReceiveAsync(RapooPackets.BuildGetDongleFw(), ct).ConfigureAwait(false);
+            if (dgResp is not null)
+                dongleFw = RapooPackets.DecodeDongleFirmwareVersion(dgResp[1]);
+        }
+
+        return new DeviceTelemetry(battery, fwRaw, dongleFw, DateTimeOffset.Now, isCharging);
     }
 
     public async Task<MouseConfiguration> ReadConfigurationAsync(CancellationToken ct = default)

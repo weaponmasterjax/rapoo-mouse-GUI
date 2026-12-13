@@ -38,7 +38,7 @@
                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                             BorderThickness="1" CornerRadius="14" Padding="10,4"
                             IsVisible="{Binding IsWireless}">
-                        <TextBlock Text="{Binding BatteryPercent, StringFormat=🔋 {0}%}" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="{Binding BatteryPillText}" FontWeight="SemiBold" FontSize="12" />
                     </Border>
 
                     <!-- Firmware Pill -->

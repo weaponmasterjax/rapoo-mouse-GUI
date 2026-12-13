@@ -12,10 +12,11 @@ public static class RapooPackets
     public const byte TargetDongleFw = 0xB0;
 
     public const byte CmdPreWriteSelect = 0xA1;
-    public const byte CmdGetBattery = 0xA2;
+    public const byte CmdGetProfileStatus = 0xA2;
     public const byte CmdGetMouseFw = 0xA3;
     public const byte CmdReadFlash = 0xA4;
     public const byte CmdWriteFlash = 0xA5;
+    public const byte CmdGetBattery = 0xAA;
 
     public const byte RespReady = 0x01;
     public const byte RespBusy = 0x02;
@@ -174,6 +175,24 @@ public static class RapooPackets
         if (DebounceOptionsMs.Contains(value))
             return value;
         return DebounceOptionsMs.MinBy(opt => Math.Abs(opt - value));
+    }
+
+    /// <summary>
+    /// Decodes a 0xAA battery response per FDevice::getBatteryValue (sub_1177060):
+    /// rx[0] == 0x01 (ready), rx[1] == 1 (discharging) | 2 (charging) | 0 (offline/invalid), rx[2] == percent (0..100).
+    /// </summary>
+    public static bool TryDecodeBatteryResponse(ReadOnlySpan<byte> rx, out int batteryPercent, out bool isCharging)
+    {
+        if (rx.Length >= 3 && rx[0] == RespReady && rx[1] != 0)
+        {
+            isCharging = rx[1] == 2;
+            batteryPercent = Math.Clamp((int)rx[2], 0, 100);
+            return true;
+        }
+
+        batteryPercent = -1;
+        isCharging = false;
+        return false;
     }
 
     public static uint MacroSlotBaseAddress(int slot)

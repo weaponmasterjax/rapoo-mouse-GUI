@@ -46,13 +46,27 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _connectionLabel = "Disconnected";
     [ObservableProperty] private string _devicePath = string.Empty;
     [ObservableProperty] private string _vidPidLabel = string.Empty;
-    [ObservableProperty] private int _batteryPercent = -1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BatteryPillText), nameof(BatteryCardText))]
+    private int _batteryPercent = -1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BatteryPillText), nameof(BatteryCardText))]
+    private bool _isCharging;
+
     [ObservableProperty] private int _mouseFwVersion = -1;
     [ObservableProperty] private int _dongleFwVersion = -1;
     [ObservableProperty] private bool _isWireless;
     [ObservableProperty] private bool _supports8K = true;
     [ObservableProperty] private string _statusBanner = string.Empty;
     [ObservableProperty] private bool _leftClickGuardTriggered;
+
+    public string BatteryPillText => BatteryPercent >= 0
+        ? (IsCharging ? $"⚡ {BatteryPercent}%" : $"🔋 {BatteryPercent}%")
+        : "🔋 --%";
+    public string BatteryCardText => BatteryPercent >= 0
+        ? (IsCharging ? $"⚡ {BatteryPercent}%" : $"{BatteryPercent}%")
+        : "--%";
 
     public bool IsMouse => CurrentDevice.DeviceKind == DeviceKind.Mouse;
     public bool IsKeyboard => CurrentDevice.DeviceKind == DeviceKind.Keyboard;
@@ -572,9 +586,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             VidPidLabel = $"{target.Vid:X4}:{target.Pid:X4}";
 
             var tel = await _client.ReadTelemetryAsync();
-            BatteryPercent = tel.BatteryPercent;
-            MouseFwVersion = tel.MouseFirmwareVersion;
-            DongleFwVersion = tel.DongleFirmwareVersion;
+            ApplyTelemetry(tel);
 
             var cfg = await _client.ReadConfigurationAsync();
             _committedConfig = cfg.Clone();
@@ -604,6 +616,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         VidPidLabel = $"{SelectedCatalogDevice.Vid:X4}:{SelectedCatalogDevice.Pid:X4}";
         DevicePath = $"preview://{SelectedCatalogDevice.ClassName}";
         BatteryPercent = SelectedCatalogDevice.IsWireless ? 100 : -1;
+        IsCharging = false;
         MouseFwVersion = 100;
         DongleFwVersion = -1;
 
@@ -628,6 +641,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _client = null;
         IsConnected = false;
         BatteryPercent = -1;
+        IsCharging = false;
         MouseFwVersion = -1;
         DongleFwVersion = -1;
         ConnectionLabel = L["Disconnected"];
@@ -651,9 +665,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         try
         {
             var tel = await _client.ReadTelemetryAsync();
-            BatteryPercent = tel.BatteryPercent;
-            MouseFwVersion = tel.MouseFirmwareVersion;
-            DongleFwVersion = tel.DongleFirmwareVersion;
+            ApplyTelemetry(tel);
             NotifyTrayPropertiesChanged();
             CheckLowBatteryNotification();
             _ = SyncUPowerBatteryAsync();
@@ -1685,6 +1697,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             // Ignore filesystem errors in restricted environments
         }
+    }
+
+    private void ApplyTelemetry(DeviceTelemetry tel)
+    {
+        BatteryPercent = tel.BatteryPercent;
+        IsCharging = tel.IsCharging;
+        MouseFwVersion = tel.MouseFirmwareVersion;
+        DongleFwVersion = tel.DongleFirmwareVersion;
     }
 
     private Task SyncUPowerBatteryAsync()

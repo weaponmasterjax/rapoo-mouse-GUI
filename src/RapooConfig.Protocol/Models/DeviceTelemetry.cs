@@ -4,7 +4,8 @@ public sealed record DeviceTelemetry(
     int BatteryPercent,
     int MouseFirmwareVersion,
     int DongleFirmwareVersion,
-    DateTimeOffset Timestamp);
+    DateTimeOffset Timestamp,
+    bool IsCharging = false);
 
 public sealed class LocalProfile
 {
