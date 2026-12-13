@@ -53,6 +53,25 @@ public sealed class NordicBaDriver : IRapooDeviceDriver
         return new DeviceTelemetry(battery, fwRaw, dongleFw, DateTimeOffset.Now, isCharging);
     }
 
+    public async Task<DeviceTelemetry> ReadBatteryTelemetryAsync(CancellationToken ct = default)
+    {
+        int battery = -1;
+        bool isCharging = false;
+
+        var batResp = await SendAndReceiveAsync(RapooPackets.BuildGetBattery(Profile.TargetByte), ct).ConfigureAwait(false);
+        if (batResp is not null && RapooPackets.TryDecodeBatteryResponse(batResp, out int decodedBat, out bool decodedCharging))
+        {
+            battery = decodedBat;
+            isCharging = decodedCharging;
+        }
+        else if (!Profile.IsWireless)
+        {
+            battery = 100;
+        }
+
+        return new DeviceTelemetry(battery, -1, -1, DateTimeOffset.Now, isCharging);
+    }
+
     public async Task<MouseConfiguration> ReadConfigurationAsync(CancellationToken ct = default)
     {
         var cfg = new MouseConfiguration();

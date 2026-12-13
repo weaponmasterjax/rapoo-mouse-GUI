@@ -33,6 +33,7 @@ public sealed class RapooDeviceClient : IRapooDeviceDriver
         };
 
     public Task<DeviceTelemetry> ReadTelemetryAsync(CancellationToken ct = default) => _driver.ReadTelemetryAsync(ct);
+    public Task<DeviceTelemetry> ReadBatteryTelemetryAsync(CancellationToken ct = default) => _driver.ReadBatteryTelemetryAsync(ct);
     public Task<MouseConfiguration> ReadConfigurationAsync(CancellationToken ct = default) => _driver.ReadConfigurationAsync(ct);
     public Task<bool> WriteDpiAsync(IReadOnlyList<DpiStage> stages, int activeIndex, bool independentXY, CancellationToken ct = default) =>
         _driver.WriteDpiAsync(stages, activeIndex, independentXY, ct);

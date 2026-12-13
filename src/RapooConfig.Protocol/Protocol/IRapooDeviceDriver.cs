@@ -6,6 +6,7 @@ public interface IRapooDeviceDriver : IAsyncDisposable, IDisposable
 {
     DeviceProfileDescriptor Profile { get; }
     Task<DeviceTelemetry> ReadTelemetryAsync(CancellationToken ct = default);
+    Task<DeviceTelemetry> ReadBatteryTelemetryAsync(CancellationToken ct = default) => ReadTelemetryAsync(ct);
     Task<MouseConfiguration> ReadConfigurationAsync(CancellationToken ct = default);
     Task<bool> WriteDpiAsync(IReadOnlyList<DpiStage> stages, int activeIndex, bool independentXY, CancellationToken ct = default);
     Task<bool> SetActiveDpiIndexAsync(int index, CancellationToken ct = default);

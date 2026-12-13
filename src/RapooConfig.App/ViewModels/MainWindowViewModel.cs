@@ -668,7 +668,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         try
         {
-            var tel = await _client.ReadTelemetryAsync();
+            var tel = await _client.ReadBatteryTelemetryAsync();
             ApplyTelemetry(tel);
             NotifyTrayPropertiesChanged();
             CheckLowBatteryNotification();
@@ -1707,8 +1707,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         BatteryPercent = tel.BatteryPercent;
         IsCharging = tel.IsCharging;
-        MouseFwVersion = tel.MouseFirmwareVersion;
-        DongleFwVersion = tel.DongleFirmwareVersion;
+        if (tel.MouseFirmwareVersion >= 0)
+            MouseFwVersion = tel.MouseFirmwareVersion;
+        if (tel.DongleFirmwareVersion >= 0)
+            DongleFwVersion = tel.DongleFirmwareVersion;
     }
 
     private Task SyncUPowerBatteryAsync()

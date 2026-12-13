@@ -1,3 +1,13 @@
+rapoo-legacy-config (1.2.4-1) unstable; urgency=medium
+
+  * Set LIBINPUT_IGNORE_DEVICE=1 on virtual UHID battery input nodes so
+    kwin_wayland / libinput never attach to them as pointer/keyboard devices
+    and cannot get button-pressed state stuck.
+  * Add ReadBatteryTelemetryAsync() for periodic polling so background battery
+    updates send 1 vendor report instead of 3, reducing 2.4G RF contention.
+
+ -- Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>  Sun, 13 Dec 2026 21:05:00 +0800
+
 rapoo-legacy-config (1.2.3-1) unstable; urgency=medium
 
   * Coalesce and diff-cache StatusNotifierItem tray icon/tooltip/menu updates
