@@ -16,6 +16,12 @@ case "$1" in
         if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d /usr/share/icons/hicolor ]; then
             gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
         fi
+
+        if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+            systemctl stop rapoo-upower-bridge.service rapoo-upower-bridge.socket >/dev/null 2>&1 || true
+            systemctl disable rapoo-upower-bridge.socket >/dev/null 2>&1 || true
+            systemctl daemon-reload >/dev/null 2>&1 || true
+        fi
         ;;
 esac
 

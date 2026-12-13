@@ -1,0 +1,17 @@
+[Unit]
+Description=Rapoo Legacy UPower UHID Battery Bridge
+Requires=rapoo-upower-bridge.socket
+After=rapoo-upower-bridge.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/rapoo-upower-bridge
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=
+DeviceAllow=/dev/uhid rw

@@ -18,6 +18,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
     private readonly IHidTransport _transport;
     private readonly ProfileRepository _repository;
+    private readonly LinuxUPowerBridgeClient _upowerBridge = new();
     private readonly DispatcherTimer _pollTimer;
     private readonly IReadOnlyList<DeviceProfileDescriptor> _allCatalogDevices;
     private readonly List<KeyboardKeyViewModel> _allKeyboardKeys = [];
@@ -215,6 +216,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
     [ObservableProperty] private bool _showTrayBatteryBadge = true;
     [ObservableProperty] private bool _lowBatteryNotification = true;
+    [ObservableProperty] private bool _exposeBatteryToUPower = true;
+    [ObservableProperty] private bool _autostartInTray;
     private int _lastNotifiedLowBatteryThreshold = int.MaxValue;
     public IReadOnlyList<string> Languages { get; } = ["zh-CN", "en-US"];
     public IReadOnlyList<string> Themes { get; } = ["System", "Dark", "Light"];
@@ -266,6 +269,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _minimizeToTrayOnClose = prefs.MinimizeToTrayOnClose;
         _showTrayBatteryBadge = prefs.ShowTrayBatteryBadge;
         _lowBatteryNotification = prefs.LowBatteryNotification;
+        _exposeBatteryToUPower = prefs.ExposeBatteryToUPower;
+        _autostartInTray = LinuxAutostartService.IsEnabled();
         L.Language = _selectedLanguage;
         ApplyTheme(_selectedTheme);
 
@@ -577,6 +582,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             StatusBanner = $"{DeviceName} · {ConnectionLabel} · {profile.Protocol} · FW v{MouseFwVersion}";
             NotifyTrayPropertiesChanged();
             CheckLowBatteryNotification();
+            _ = SyncUPowerBatteryAsync();
         }
         catch (Exception ex)
         {
@@ -606,6 +612,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         LoadConfigurationIntoEditor(previewCfg, markDirty: false);
         StatusBanner = $"{L["PreviewModeBadge"]} · {SelectedCatalogDevice.ModelName} ({SelectedCatalogDevice.Protocol})";
         NotifyTrayPropertiesChanged();
+        _ = SyncUPowerBatteryAsync();
     }
 
     [RelayCommand]
@@ -628,6 +635,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         VidPidLabel = string.Empty;
         _lastNotifiedLowBatteryThreshold = int.MaxValue;
         NotifyTrayPropertiesChanged();
+        _ = SyncUPowerBatteryAsync();
     }
 
     private async Task PollTelemetryTickAsync()
@@ -648,6 +656,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             DongleFwVersion = tel.DongleFirmwareVersion;
             NotifyTrayPropertiesChanged();
             CheckLowBatteryNotification();
+            _ = SyncUPowerBatteryAsync();
         }
         catch
         {
@@ -1660,6 +1669,30 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     partial void OnLowBatteryNotificationChanged(bool value) => SavePrefs();
 
+    partial void OnExposeBatteryToUPowerChanged(bool value)
+    {
+        SavePrefs();
+        _ = SyncUPowerBatteryAsync();
+    }
+
+    partial void OnAutostartInTrayChanged(bool value)
+    {
+        try
+        {
+            LinuxAutostartService.SetEnabled(value);
+        }
+        catch
+        {
+            // Ignore filesystem errors in restricted environments
+        }
+    }
+
+    private Task SyncUPowerBatteryAsync()
+    {
+        bool active = ExposeBatteryToUPower && IsConnected && !IsPreviewMode;
+        return _upowerBridge.SyncBatteryAsync(CurrentDevice, active, BatteryPercent);
+    }
+
     private void NotifyTrayPropertiesChanged()
     {
         OnPropertyChanged(nameof(TrayBatteryLine));
@@ -1732,7 +1765,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             MinimizeToTrayOnMinimize = MinimizeToTrayOnMinimize,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
             ShowTrayBatteryBadge = ShowTrayBatteryBadge,
-            LowBatteryNotification = LowBatteryNotification
+            LowBatteryNotification = LowBatteryNotification,
+            ExposeBatteryToUPower = ExposeBatteryToUPower
         });
     }
 
@@ -1751,6 +1785,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         _pollTimer.Stop();
         _pairingCts?.Cancel();
+        _upowerBridge.Dispose();
         _client?.Dispose();
     }
 }

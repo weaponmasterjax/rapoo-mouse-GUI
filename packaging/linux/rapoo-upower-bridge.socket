@@ -1,0 +1,9 @@
+[Unit]
+Description=Rapoo Legacy UPower UHID Battery Bridge Socket
+
+[Socket]
+ListenStream=/run/rapoo-upower-bridge.sock
+SocketMode=0666
+
+[Install]
+WantedBy=sockets.target

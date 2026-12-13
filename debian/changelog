@@ -1,3 +1,13 @@
+rapoo-legacy-config (1.2.0-1) unstable; urgency=medium
+
+  * Add systemd socket-activated UHID UPower battery bridge
+    (rapoo-upower-bridge) so wireless Rapoo mice & keyboards appear directly
+    in KDE Plasma and GNOME native device battery panels.
+  * Add XDG autostart-in-tray option and make the final Tools & Settings tab
+    title comprehensive across catalog, pairing, diagnostics, udev & settings.
+
+ -- Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>  Sun, 13 Dec 2026 16:48:00 +0800
+
 rapoo-legacy-config (1.1.0-1) unstable; urgency=medium
 
   * Add minimize-to-tray and close-to-tray support with --minimized/--tray CLI

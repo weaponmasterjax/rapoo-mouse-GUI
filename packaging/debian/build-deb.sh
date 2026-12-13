@@ -118,6 +118,8 @@ PUB_DIR="${STAGE_DIR}/usr/lib/${PKG_NAME}"
 mkdir -p \
     "${PUB_DIR}" \
     "${STAGE_DIR}/usr/bin" \
+    "${STAGE_DIR}/usr/libexec" \
+    "${STAGE_DIR}/usr/lib/systemd/system" \
     "${STAGE_DIR}/usr/lib/udev/rules.d" \
     "${STAGE_DIR}/usr/share/applications" \
     "${STAGE_DIR}/usr/share/metainfo" \
@@ -155,6 +157,14 @@ chmod 0755 "${STAGE_DIR}/usr/bin/${PKG_NAME}"
 # udev rules (priority 60 < 73-seat-late.rules)
 install -m 0644 "${ROOT_DIR}/debian/60-${PKG_NAME}.rules" \
     "${STAGE_DIR}/usr/lib/udev/rules.d/60-${PKG_NAME}.rules"
+
+# UPower UHID battery bridge + systemd socket activation (for KDE & GNOME power panels)
+install -m 0755 "${ROOT_DIR}/packaging/linux/rapoo-upower-bridge.py" \
+    "${STAGE_DIR}/usr/libexec/rapoo-upower-bridge"
+install -m 0644 "${ROOT_DIR}/packaging/linux/rapoo-upower-bridge.socket" \
+    "${STAGE_DIR}/usr/lib/systemd/system/rapoo-upower-bridge.socket"
+install -m 0644 "${ROOT_DIR}/packaging/linux/rapoo-upower-bridge.service" \
+    "${STAGE_DIR}/usr/lib/systemd/system/rapoo-upower-bridge.service"
 
 # Desktop entry & AppStream metainfo
 install -m 0644 "${ROOT_DIR}/debian/${PKG_NAME}.desktop" \
@@ -202,7 +212,7 @@ if [ -n "${STAGE_ONLY}" ]; then
 fi
 
 INSTALLED_SIZE="$(du -sk "${STAGE_DIR}/usr" | awk '{print $1}')"
-DEPENDS="libc6 (>= 2.34), libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libfreetype6, libx11-6, libice6, libsm6, libgl1, libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, udev"
+DEPENDS="libc6 (>= 2.34), libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libfreetype6, libx11-6, libice6, libsm6, libgl1, libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, python3, udev"
 if [ "${SELF_CONTAINED}" != "true" ]; then
     DEPENDS="dotnet-runtime-8.0, ${DEPENDS}"
 fi

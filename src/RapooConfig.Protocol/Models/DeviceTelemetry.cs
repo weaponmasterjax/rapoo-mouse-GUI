@@ -24,6 +24,7 @@ public sealed class AppPreferences
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool ShowTrayBatteryBadge { get; set; } = true;
     public bool LowBatteryNotification { get; set; } = true;
+    public bool ExposeBatteryToUPower { get; set; } = true;
 }
 
 public sealed record PairingProgress(

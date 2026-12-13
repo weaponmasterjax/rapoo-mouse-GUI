@@ -19,6 +19,8 @@ TestResults/
 coverage*.xml
 
 # Packaging outputs & Debian build artifacts
+__pycache__/
+*.pyc
 dist/
 build/
 *.deb

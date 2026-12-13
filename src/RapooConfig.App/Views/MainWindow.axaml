@@ -84,7 +84,7 @@
         <ui:NavigationView Grid.Row="2"
                            x:Name="NavView"
                            PaneDisplayMode="Left"
-                           OpenPaneLength="220"
+                           OpenPaneLength="250"
                            IsSettingsVisible="False"
                            IsBackButtonVisible="False"
                            SelectionChanged="OnNavSelectionChanged">

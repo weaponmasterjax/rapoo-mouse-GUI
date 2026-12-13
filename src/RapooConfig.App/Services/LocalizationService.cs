@@ -43,7 +43,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["NavLighting"] = "RGB 灯效",
         ["NavOled"] = "OLED 屏幕",
         ["NavKeyboard"] = "键盘设置",
-        ["NavTools"] = "设备库、对码与诊断",
+        ["NavTools"] = "设备库、对码、诊断与设置",
 
         ["Connected"] = "已连接",
         ["Disconnected"] = "未检测到设备",
@@ -185,7 +185,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["MacroRemoveStep"] = "删除步骤",
         ["MacroBytesUsed"] = "已编译大小",
 
-        ["ToolsTitle"] = "支持型号库、对码、诊断与系统设置",
+        ["ToolsTitle"] = "支持型号库、无线对码、HID 诊断、udev 规则与系统设置",
         ["ToolsCatalog"] = "已逆向支持的 131 款旧型号库与离线预览",
         ["ToolsCatalogDesc"] = "覆盖驱动 v1.6.29 内所有旧款鼠标与机械键盘。未插入对应硬件时，可选择任意型号离线预览其专属功能界面（只读，不会写入物理设备）。",
         ["ToolsSearchPlaceholder"] = "按型号名、PID (如 1205 / 4192 / 405A) 或协议过滤...",
@@ -207,6 +207,8 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["ToolsMinOnClose"] = "关闭主窗口时最小化到托盘",
         ["ToolsTrayBattery"] = "在 KDE / GNOME 托盘图标显示电量",
         ["ToolsLowBattNotify"] = "低电量桌面通知 (KDE / GNOME)",
+        ["ToolsUPowerBridge"] = "在 KDE / GNOME 设备电量面板显示设备电量 (UPower)",
+        ["ToolsAutostartTray"] = "登录时自动启动并最小化到托盘",
     };
 
     private static readonly Dictionary<string, string> EnUs = new()
@@ -221,7 +223,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["NavLighting"] = "RGB Lighting",
         ["NavOled"] = "OLED Screen",
         ["NavKeyboard"] = "Keyboard",
-        ["NavTools"] = "Catalog, Pairing & Tools",
+        ["NavTools"] = "Catalog, Pairing, Diag & Settings",
 
         ["Connected"] = "Connected",
         ["Disconnected"] = "No Rapoo Device Found",
@@ -363,7 +365,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["MacroRemoveStep"] = "Remove",
         ["MacroBytesUsed"] = "Compiled Size",
 
-        ["ToolsTitle"] = "Device Catalog, Pairing, Diagnostics & Settings",
+        ["ToolsTitle"] = "Device Catalog, Pairing, Diagnostics, udev & Settings",
         ["ToolsCatalog"] = "131 Supported Legacy Models & Offline Preview",
         ["ToolsCatalogDesc"] = "Complete model database from Rapoo driver v1.6.29. Select any mouse or keyboard to preview its capabilities offline (strictly read-only).",
         ["ToolsSearchPlaceholder"] = "Filter by name, PID (e.g. 1205 / 4192 / 405A), or protocol...",
@@ -385,5 +387,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["ToolsMinOnClose"] = "Minimize to tray on close",
         ["ToolsTrayBattery"] = "Show battery level in KDE / GNOME tray icon",
         ["ToolsLowBattNotify"] = "Desktop low-battery notification (KDE / GNOME)",
+        ["ToolsUPowerBridge"] = "Show device battery in KDE / GNOME Power panels (UPower)",
+        ["ToolsAutostartTray"] = "Start minimized in system tray on login",
     };
 }

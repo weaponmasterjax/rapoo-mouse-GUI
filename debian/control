@@ -9,7 +9,7 @@ Homepage: https://github.com/weaponmasterjax/rapoo_mouse_legacy
 
 Package: rapoo-legacy-config
 Architecture: amd64 arm64
-Depends: libc6 (>= 2.34), libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libfreetype6, libx11-6, libice6, libsm6, libgl1, libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, udev
+Depends: libc6 (>= 2.34), libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libfreetype6, libx11-6, libice6, libsm6, libgl1, libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, python3, udev
 Recommends: desktop-file-utils, libayatana-appindicator3-1 | libappindicator3-1, libglib2.0-bin | libnotify-bin, xdg-utils
 Description: Open-source configurator for legacy Rapoo mice and keyboards
  Rapoo Legacy Configurator is an offline, cross-platform desktop utility

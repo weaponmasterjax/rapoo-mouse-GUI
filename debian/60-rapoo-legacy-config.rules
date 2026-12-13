@@ -4,3 +4,4 @@
 KERNEL=="hidraw*", ATTRS{idVendor}=="24ae", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="*24AE:*", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTRS{idVendor}=="24ae", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_SCOPE}=="Device", ENV{POWER_SUPPLY_MODEL_NAME}=="Rapoo*", ENV{UPOWER_VENDOR}="Rapoo"

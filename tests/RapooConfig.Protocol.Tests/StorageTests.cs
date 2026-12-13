@@ -55,7 +55,8 @@ public sealed class StorageTests : IDisposable
             MinimizeToTrayOnMinimize = true,
             MinimizeToTrayOnClose = false,
             ShowTrayBatteryBadge = true,
-            LowBatteryNotification = false
+            LowBatteryNotification = false,
+            ExposeBatteryToUPower = false
         });
         var prefs = repo.LoadPreferences();
         Assert.Equal("en-US", prefs.Language);
@@ -64,6 +65,7 @@ public sealed class StorageTests : IDisposable
         Assert.False(prefs.MinimizeToTrayOnClose);
         Assert.True(prefs.ShowTrayBatteryBadge);
         Assert.False(prefs.LowBatteryNotification);
+        Assert.False(prefs.ExposeBatteryToUPower);
     }
 
     public void Dispose()
