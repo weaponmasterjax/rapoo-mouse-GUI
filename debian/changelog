@@ -1,0 +1,7 @@
+rapoo-legacy-config (1.0.0-1) unstable; urgency=medium
+
+  * Add Debian packaging with udev uaccess rules, desktop entry, AppStream
+    metadata, hicolor icons, and manpage.
+  * Initial packaged release supporting 131 legacy Rapoo mice & keyboards.
+
+ -- Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>  Sun, 13 Dec 2026 16:00:00 +0800

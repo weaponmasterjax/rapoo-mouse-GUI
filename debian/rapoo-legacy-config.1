@@ -1,0 +1,32 @@
+.TH RAPOO-LEGACY-CONFIG 1 "December 2026" "rapoo-legacy-config 1.0.0" "User Commands"
+.SH NAME
+rapoo-legacy-config \- offline configurator for legacy Rapoo gaming mice and keyboards
+.SH SYNOPSIS
+.B rapoo-legacy-config
+[\fB\-\-probe\fR]
+.SH DESCRIPTION
+.B rapoo-legacy-config
+is an open-source configuration utility for 131 legacy Rapoo gaming mice, wireless
+receivers, and mechanical keyboards (USB VID \fB0x24AE\fR).
+It communicates directly with supported hardware over Linux \fI/dev/hidraw*\fR devices
+using udev \fIuaccess\fR seat permissions installed at
+\fI/usr/lib/udev/rules.d/60-rapoo-legacy-config.rules\fR.
+.PP
+When invoked with no options, it launches the FluentAvalonia desktop interface
+with system tray telemetry, DPI/button/sensor tuning, macro editing, RGB lighting,
+and OLED canvas editing.
+.SH OPTIONS
+.TP
+.B \-\-probe
+Run a read-only HID hardware probe against all connected Rapoo (VID 0x24AE)
+devices, print detected capabilities, telemetry, DPI stages, and key bindings to
+standard output, and exit.
+.SH FILES
+.TP
+.I ~/.config/rapoo-config/
+Local offline profile and macro JSON storage (or \fI$XDG_CONFIG_HOME/rapoo-config/\fR).
+.TP
+.I /usr/lib/udev/rules.d/60-rapoo-legacy-config.rules
+udev rules granting \fBuaccess\fR and \fBplugdev\fR group access to VID 0x24AE devices.
+.SH AUTHOR
+Weaponmasterjax

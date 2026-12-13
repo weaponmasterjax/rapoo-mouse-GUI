@@ -1,0 +1,6 @@
+# Rapoo Legacy Gaming Mice, Receivers & Keyboards (VID 0x24AE)
+# Installed at priority 60 (< 73-seat-late.rules) so TAG+="uaccess" grants
+# ACL permissions to active local desktop sessions automatically.
+KERNEL=="hidraw*", ATTRS{idVendor}=="24ae", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*24AE:*", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="24ae", MODE="0660", GROUP="plugdev", TAG+="uaccess"

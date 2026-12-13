@@ -1,0 +1,30 @@
+#!/usr/bin/make -f
+
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+PKG_DIR := debian/rapoo-legacy-config
+
+ifneq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+SKIP_TESTS_FLAG := --skip-tests
+else
+SKIP_TESTS_FLAG :=
+endif
+
+.PHONY: clean build build-arch build-indep binary binary-arch binary-indep
+
+clean:
+	rm -rf $(PKG_DIR) debian/files debian/.debhelper debian/*.substvars
+
+build: build-arch build-indep
+
+build-arch:
+
+build-indep:
+
+binary: binary-arch binary-indep
+
+binary-indep:
+
+binary-arch:
+	./packaging/debian/build-deb.sh --arch $(DEB_HOST_ARCH) --stage-only $(PKG_DIR) $(SKIP_TESTS_FLAG)
+	dpkg-gencontrol -prapoo-legacy-config -P$(PKG_DIR)
+	dpkg-deb --root-owner-group --build $(PKG_DIR) ..

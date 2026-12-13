@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.weaponmasterjax.rapoo-legacy-config</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Rapoo Legacy Configurator</name>
+  <name xml:lang="zh-CN">Rapoo Legacy 配置中心</name>
+  <summary>Open-source offline configurator for 131 legacy Rapoo mice and keyboards</summary>
+  <summary xml:lang="zh-CN">支持 131 款雷柏旧款游戏鼠标与机械键盘的开源离线配置工具</summary>
+  <description>
+    <p>
+      Rapoo Legacy Configurator is an open-source, offline configuration utility
+      covering 131 legacy Rapoo gaming mouse and mechanical keyboard PIDs (VID 0x24AE)
+      via native Linux hidraw without cloud accounts or telemetry.
+    </p>
+    <ul>
+      <li>Live battery percentage, firmware version, and connection telemetry</li>
+      <li>7-stage DPI engine, polling rate (125-8000 Hz), LOD, Motion Sync, and debounce</li>
+      <li>Button remapping, macro editor, RGB lighting zones, and 64x48 / 128x32 OLED pixel canvas</li>
+      <li>Offline preview mode across all 131 supported device models</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">rapoo-legacy-config.desktop</launchable>
+  <url type="homepage">https://github.com/weaponmasterjax/rapoo_mouse_legacy</url>
+  <developer id="io.github.weaponmasterjax">
+    <name>Weaponmasterjax</name>
+  </developer>
+  <provides>
+    <binary>rapoo-legacy-config</binary>
+    <modalias>usb:v24AEp*</modalias>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.0" date="2026-12-13"/>
+  </releases>
+</component>

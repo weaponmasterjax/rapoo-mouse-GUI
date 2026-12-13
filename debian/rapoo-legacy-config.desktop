@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Rapoo Legacy Configurator
+Name[zh_CN]=Rapoo Legacy 配置中心
+GenericName=Rapoo Peripheral Configurator
+GenericName[zh_CN]=雷柏外设配置工具
+Comment=Configure 131 legacy Rapoo gaming mice and mechanical keyboards
+Comment[zh_CN]=开源跨平台驱动，支持 131 款雷柏旧款游戏鼠标与机械键盘
+Exec=/usr/bin/rapoo-legacy-config
+TryExec=/usr/bin/rapoo-legacy-config
+Icon=rapoo-legacy-config
+Terminal=false
+Categories=Settings;HardwareSettings;Utility;
+Keywords=Rapoo;Mouse;Keyboard;DPI;HID;Gaming;
+StartupNotify=true
+StartupWMClass=RapooConfig

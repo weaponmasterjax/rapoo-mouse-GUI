@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Authors>Weaponmasterjax</Authors>
+    <Product>Rapoo Legacy Configurator</Product>
+    <Description>Open-source cross-platform configurator for 131 legacy Rapoo mice and keyboards (VID 0x24AE)</Description>
+    <RepositoryUrl>https://github.com/weaponmasterjax/rapoo_mouse_legacy</RepositoryUrl>
+  </PropertyGroup>
+</Project>

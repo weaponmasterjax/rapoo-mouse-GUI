@@ -10,10 +10,11 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>RapooConfig.App</RootNamespace>
     <AssemblyName>RapooConfig</AssemblyName>
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="Assets\**\*.png" />
   </ItemGroup>
 
   <ItemGroup>

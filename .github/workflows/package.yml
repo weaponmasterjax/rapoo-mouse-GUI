@@ -1,0 +1,60 @@
+name: Package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build & verify Debian package
+        run: |
+          ./packaging/debian/build-deb.sh --arch amd64
+          dpkg-deb --info dist/rapoo-legacy-config_*_amd64.deb
+          dpkg-deb --contents dist/rapoo-legacy-config_*_amd64.deb | head -n 50
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapoo-legacy-config-deb-amd64
+          path: dist/*.deb
+
+  build-msix:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build & verify Windows MSIX
+        shell: pwsh
+        run: |
+          .\packaging\windows\build-msix.ps1 -Arch x64
+          $msix = Get-ChildItem dist\*.msix | Select-Object -First 1
+          python packaging/windows/build-msix.py verify $msix.FullName
+
+      - name: Upload .msix artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapoo-legacy-config-msix-x64
+          path: dist/*.msix

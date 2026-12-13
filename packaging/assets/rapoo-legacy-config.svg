@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334766"/>
+      <stop offset="55%" stop-color="#2C3A54"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7AD7FF"/>
+      <stop offset="100%" stop-color="#4CC2FF"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square app backdrop -->
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#bgGrad)" stroke="#3B4E6E" stroke-width="4"/>
+  <!-- Subtle cyan glow ring -->
+  <ellipse cx="128" cy="134" rx="64" ry="80" fill="#4CC2FF" opacity="0.08"/>
+  <!-- Ergonomic mouse shell -->
+  <path d="M128 42 C164 42 184 68 186 112 L188 148 C189 188 164 214 128 214 C92 214 67 188 68 148 L70 112 C72 68 92 42 128 42 Z"
+        fill="url(#bodyGrad)" stroke="#4CC2FF" stroke-width="4"/>
+  <!-- Button split line -->
+  <path d="M70 108 Q128 118 186 108" fill="none" stroke="#182233" stroke-width="4" stroke-linecap="round"/>
+  <line x1="128" y1="44" x2="128" y2="112" stroke="#182233" stroke-width="4"/>
+  <!-- Scroll wheel recess & Fluent cyan wheel -->
+  <rect x="117" y="64" width="22" height="40" rx="11" fill="#131C2B"/>
+  <rect x="120" y="67" width="16" height="34" rx="8" fill="url(#cyanGrad)"/>
+  <line x1="123" y1="77" x2="133" y2="77" stroke="#182233" stroke-width="2" stroke-linecap="round"/>
+  <line x1="123" y1="84" x2="133" y2="84" stroke="#182233" stroke-width="2" stroke-linecap="round"/>
+  <line x1="123" y1="91" x2="133" y2="91" stroke="#182233" stroke-width="2" stroke-linecap="round"/>
+  <!-- DPI indicator & rear chevron accent -->
+  <circle cx="128" cy="126" r="5" fill="#4CC2FF"/>
+  <path d="M108 168 L128 180 L148 168" fill="none" stroke="#4CC2FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

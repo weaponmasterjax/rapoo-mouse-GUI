@@ -17,3 +17,19 @@ out/
 publish/
 TestResults/
 coverage*.xml
+
+# Packaging outputs & Debian build artifacts
+dist/
+build/
+*.deb
+*.ddeb
+*.changes
+*.buildinfo
+*.msix
+*.appx
+*.pfx
+*.cer
+debian/rapoo-legacy-config/
+debian/files
+debian/.debhelper/
+debian/*.substvars

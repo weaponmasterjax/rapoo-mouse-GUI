@@ -1,0 +1,21 @@
+Source: rapoo-legacy-config
+Section: utils
+Priority: optional
+Maintainer: Weaponmasterjax <42597871+weaponmasterjax@users.noreply.github.com>
+Build-Depends: dpkg-dev (>= 1.19.0)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/weaponmasterjax/rapoo_mouse_legacy
+
+Package: rapoo-legacy-config
+Architecture: amd64 arm64
+Depends: libc6 (>= 2.34), libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libfreetype6, libx11-6, libice6, libsm6, libgl1, libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, udev
+Recommends: desktop-file-utils, libayatana-appindicator3-1 | libappindicator3-1, xdg-utils
+Description: Open-source configurator for legacy Rapoo mice and keyboards
+ Rapoo Legacy Configurator is an offline, cross-platform desktop utility
+ covering 131 legacy Rapoo gaming mouse, wireless receiver, and mechanical
+ keyboard PIDs (VID 0x24AE) over native Linux hidraw.
+ .
+ Features include live battery and firmware telemetry, 7-stage DPI tuning,
+ polling rates up to 8000 Hz, LOD and sensor calibration, button remapping,
+ macros, multi-zone RGB lighting, and 64x48 / 128x32 OLED pixel editing.

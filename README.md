@@ -31,9 +31,31 @@ Reverse-engineered directly from `RapooGameDev.exe` v1.6.29 with zero login, clo
 
 ## Linux Setup (Debian / Ubuntu / Arch)
 
+### Option A: Build & Install Debian Package (`.deb`)
+
+Build a self-contained Debian package (includes CLI launcher `/usr/bin/rapoo-legacy-config`, desktop entry, AppStream metadata, hicolor icons, manpage, and `uaccess` udev rules):
+
+```bash
+# Quick build into dist/rapoo-legacy-config_1.0.0-1_amd64.deb
+./packaging/debian/build-deb.sh
+
+# Or via standard Debian toolchain (outputs ../*.deb)
+dpkg-buildpackage -b -uc -us
+```
+
+Install and run:
+
+```bash
+sudo apt install ./dist/rapoo-legacy-config_1.0.0-1_amd64.deb
+rapoo-legacy-config --probe
+rapoo-legacy-config
+```
+
+### Option B: Run from Source
+
 1. Install udev rules for all `VID 0x24AE` devices:
    ```bash
-   sudo cp udev/99-rapoo-mouse.rules /etc/udev/rules.d/
+   sudo cp debian/60-rapoo-legacy-config.rules /etc/udev/rules.d/
    sudo udevadm control --reload-rules && sudo udevadm trigger
    ```
 
@@ -51,7 +73,35 @@ Reverse-engineered directly from `RapooGameDev.exe` v1.6.29 with zero login, clo
    dotnet test RapooConfig.sln -c Release
    ```
 
-## Windows Cross-Build
+## Windows Packaging (`.msix`) & Cross-Build
+
+### Build `.msix` Natively on Windows (PowerShell)
+
+```powershell
+# Self-contained x64 MSIX + local self-signed certificate (.cer)
+.\packaging\windows\build-msix.ps1 -SelfSign
+```
+
+To install a self-signed `.msix` locally on Windows (elevated PowerShell):
+
+```powershell
+Import-Certificate -FilePath .\dist\RapooLegacyConfig_1.0.0.0_x64.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage .\dist\RapooLegacyConfig_1.0.0.0_x64.msix
+```
+
+### Cross-Build `.msix` on Linux / macOS
+
+```bash
+./packaging/windows/build-msix.sh
+```
+
+This generates and strictly verifies `dist/RapooLegacyConfig_1.0.0.0_x64.msix` (ZIP, `AppxManifest.xml`, `AppxBlockMap.xml` 64 KiB SHA-256 chunks, and `[Content_Types].xml`). Sign it on Windows before installation:
+
+```powershell
+.\packaging\windows\build-msix.ps1 -SignOnly .\dist\RapooLegacyConfig_1.0.0.0_x64.msix -SelfSign
+```
+
+Or build a standalone binary without packaging:
 
 ```powershell
 dotnet build src\RapooConfig.App\RapooConfig.App.csproj -c Release -r win-x64 --no-self-contained
